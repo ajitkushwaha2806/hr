@@ -1,7 +1,8 @@
 "use client";
 import { useState, useEffect } from "react";
 import { AttendanceService } from "@/services/frontend/attendance";
-import { X, MapPin, Navigation, Save, RefreshCw, CheckCircle2, AlertCircle, Clock, ShieldCheck, Building2 } from "lucide-react";
+import GeofenceMapPicker from "./fragments/geofence-map-picker";
+import { X, MapPin, Navigation, Save, RefreshCw, CheckCircle2, AlertCircle, Clock, ShieldCheck, Building2, HelpCircle } from "lucide-react";
 
 export default function OfficeLocationModal({
   isOpen,
@@ -201,23 +202,51 @@ export default function OfficeLocationModal({
               </div>
             )}
 
-            <div className="space-y-3">
-              <span className="font-bold text-foreground text-xs uppercase tracking-wider flex items-center gap-1.5">
-                <MapPin className="size-3.5 text-primary" /> Geofence Perimeter
-              </span>
+            <div className="space-y-3.5">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-foreground text-xs uppercase tracking-wider flex items-center gap-1.5">
+                  <MapPin className="size-3.5 text-primary" /> Visual Geofence Perimeter
+                </span>
+                <span className="text-[11px] text-muted-foreground">
+                  Interactive Calibration
+                </span>
+              </div>
+
+              {/* Interactive Map Picker */}
+              <GeofenceMapPicker
+                latitude={latitude}
+                longitude={longitude}
+                radiusMeters={radiusMeters}
+                officeName={officeName}
+                onChangeLocation={({ latitude: newLat, longitude: newLng }) => {
+                  setLatitude(String(newLat));
+                  setLongitude(String(newLng));
+                  setStatusMessage(`Pin placed at: ${newLat.toFixed(6)}, ${newLng.toFixed(6)}`);
+                }}
+              />
+
+              <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-800 dark:text-amber-300 space-y-1">
+                <p className="font-semibold flex items-center gap-1.5">
+                  <HelpCircle className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                  Prevent Outside Check-Ins
+                </p>
+                <p className="text-[10.5px] leading-relaxed opacity-90">
+                  Drag the pin to the <strong>center of your office building/floor</strong>. Setting the radius between <strong>20m–35m</strong> ensures employees can mark attendance anywhere inside the office while preventing anyone outside on the street from checking in.
+                </p>
+              </div>
 
               <button
                 type="button"
                 onClick={handleUseCurrentGps}
                 disabled={isDetectingGps}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary/10 hover:bg-primary/15 text-primary border border-primary/20 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-primary/10 hover:bg-primary/15 text-primary border border-primary/20 text-xs font-semibold shadow-2xs transition-colors cursor-pointer"
               >
                 {isDetectingGps ? (
                   <RefreshCw className="size-3.5 animate-spin" />
                 ) : (
                   <Navigation className="size-3.5" />
                 )}
-                {isDetectingGps ? "Detecting GPS coordinates..." : "Set My Current GPS as Office Location"}
+                {isDetectingGps ? "Acquiring High-Accuracy GPS..." : "Set Current Device GPS as Center Point"}
               </button>
 
               <div>
@@ -265,35 +294,60 @@ export default function OfficeLocationModal({
                 </div>
               </div>
 
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-medium text-foreground">
-                    Allowed Geofence Radius
-                  </label>
-                  <span className="font-bold text-primary text-xs bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">{radiusMeters}m</span>
+              {/* Tighter Radius Controls */}
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <label className="text-xs font-semibold text-foreground">
+                      Allowed Geofence Radius
+                    </label>
+                    <p className="text-[10.5px] text-muted-foreground">
+                      Smaller radius prevents outside attendance
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      min="10"
+                      max="1000"
+                      value={radiusMeters}
+                      onChange={(e) => setRadiusMeters(Math.max(10, Number(e.target.value) || 10))}
+                      className="w-16 px-2 py-1 rounded-lg border border-primary/30 bg-primary/10 text-primary font-bold text-xs text-center focus:outline-none focus:ring-1 focus:ring-primary"
+                    />
+                    <span className="text-xs font-bold text-primary">m</span>
+                  </div>
                 </div>
+
                 <input
                   type="range"
-                  min="50"
-                  max="1000"
-                  step="25"
+                  min="10"
+                  max="300"
+                  step="5"
                   value={radiusMeters}
                   onChange={(e) => setRadiusMeters(Number(e.target.value))}
                   className="w-full accent-primary cursor-pointer h-2 bg-muted rounded-lg"
                 />
-                <div className="flex gap-2 pt-1.5">
-                  {[50, 100, 200, 500].map((r) => (
+
+                <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 pt-0.5">
+                  {[
+                    { r: 15, label: "15m" },
+                    { r: 25, label: "25m" },
+                    { r: 35, label: "35m" },
+                    { r: 50, label: "50m" },
+                    { r: 75, label: "75m" },
+                    { r: 100, label: "100m" },
+                  ].map(({ r, label }) => (
                     <button
                       key={r}
                       type="button"
                       onClick={() => setRadiusMeters(r)}
-                      className={`text-[11px] flex-1 py-1 rounded-lg border cursor-pointer font-semibold transition-colors ${
+                      className={`text-[11px] py-1 px-1.5 rounded-lg border cursor-pointer font-semibold transition-all text-center ${
                         radiusMeters === r
-                          ? "bg-primary text-white border-primary shadow-2xs"
-                          : "bg-muted/60 text-muted-foreground border-border hover:bg-muted"
+                          ? "bg-primary text-white border-primary shadow-2xs scale-102"
+                          : "bg-muted/50 text-muted-foreground border-border hover:bg-muted"
                       }`}
                     >
-                      {r}m
+                      {label}
                     </button>
                   ))}
                 </div>
@@ -301,7 +355,7 @@ export default function OfficeLocationModal({
 
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">
-                  Address / Location Notes
+                  Address / Floor Notes
                 </label>
                 <input
                   type="text"

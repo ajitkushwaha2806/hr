@@ -3,7 +3,7 @@ import axios from "axios";
 import { createPortal } from "react-dom";
 import { AttendanceService } from "@/services/frontend/attendance";
 import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react";
-import { X, MapPin, Camera, CheckCircle2, AlertTriangle, RefreshCw, Sparkles, ShieldAlert, Compass, VideoOff, Eye } from "lucide-react";
+import { X, MapPin, Camera, CheckCircle2, AlertTriangle, RefreshCw, Sparkles, ShieldAlert, VideoOff, Eye } from "lucide-react";
 
 const emptySubscribe = () => () => {};
 
@@ -41,6 +41,7 @@ export default function BiometricCheckInModal({
   const officeRadius = officeLocation?.radiusMeters;
 
   const [coords, setCoords] = useState(initialCoords || null);
+  const [isDetectingGps, setIsDetectingGps] = useState(false);
   const [distanceFromOffice, setDistanceFromOffice] = useState(() => {
     if (initialCoords?.latitude != null && officeLat != null && officeLon != null) {
       return calculateHaversineDistanceClient(
@@ -175,13 +176,17 @@ export default function BiometricCheckInModal({
     }
   }, [isCameraActive, attachStream]);
 
+  const watchIdRef = useRef(null);
+
   const detectLocation = useCallback(() => {
+    setIsDetectingGps(true);
     setGpsError(null);
     setLocationStatus((current) => (current === "INSIDE" || current === "OUTSIDE" ? current : "LOCATING"));
 
     if (typeof window === "undefined" || !navigator?.geolocation) {
       setGpsError("Geolocation is not supported by your browser");
       setLocationStatus("ERROR");
+      setIsDetectingGps(false);
       return;
     }
 
@@ -208,6 +213,7 @@ export default function BiometricCheckInModal({
         setDistanceFromOffice(0);
       }
       setGpsError(null);
+      setIsDetectingGps(false);
     };
 
     const handleFailure = (err) => {
@@ -215,17 +221,18 @@ export default function BiometricCheckInModal({
 
       let msg = "Failed to obtain current GPS location.";
       if (err?.code === 1) {
-        msg = "Location permission denied. Click the lock/site settings icon in your browser address bar and set Location to Allow.";
+        msg = "Location permission denied. Click the site settings icon in your browser address bar and set Location to Allow.";
       } else if (err?.code === 2) {
-        msg = "GPS position unavailable. Please ensure Location Services are turned ON on your computer/phone.";
+        msg = "GPS position unavailable. Please ensure Location Services are turned ON on your phone/computer.";
       } else if (err?.code === 3) {
-        msg = "GPS request timed out. Please click Retry GPS below.";
+        msg = "GPS request timed out. Please tap Refresh Location again.";
       }
       setGpsError(msg);
       setLocationStatus((curr) => (curr === "INSIDE" ? curr : "ERROR"));
+      setIsDetectingGps(false);
     };
 
-    // Fast 2-tier acquisition: First try high accuracy with 4s timeout and cache
+    // ZERO CACHE (maximumAge: 0): Always fetches real-time fresh hardware GPS reading
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         processPosition(pos);
@@ -235,26 +242,68 @@ export default function BiometricCheckInModal({
           handleFailure(err);
           return;
         }
-        console.warn("High-accuracy GPS timed out/unavailable, falling back to standard accuracy...");
+        console.warn("High-accuracy quick GPS timed out, retrying with extended timeout...");
         navigator.geolocation.getCurrentPosition(
           (fallbackPos) => {
             processPosition(fallbackPos);
           },
           handleFailure,
           {
-            enableHighAccuracy: false,
+            enableHighAccuracy: true,
             timeout: 10000,
-            maximumAge: 60000,
+            maximumAge: 0,
           }
         );
       },
       {
         enableHighAccuracy: true,
-        timeout: 4000,
-        maximumAge: 30000,
+        timeout: 6000,
+        maximumAge: 0, // Never use cached position from outside!
       }
     );
   }, [officeLat, officeLon, officeRadius]);
+
+  // Live real-time watch to continuously refine distance while modal is active
+  useEffect(() => {
+    if (!isOpen || typeof window === "undefined" || !navigator?.geolocation) return;
+
+    try {
+      const watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const { latitude, longitude, accuracy } = pos.coords;
+          // Refine when good accuracy arrives
+          if (accuracy && accuracy <= 60) {
+            setCoords({ latitude, longitude, accuracy });
+            setGpsAccuracy(Math.round(accuracy));
+            if (officeLat != null && officeLon != null) {
+              const dist = calculateHaversineDistanceClient(latitude, longitude, officeLat, officeLon);
+              setDistanceFromOffice(dist);
+              const allowedRadius = officeRadius || 200;
+              setLocationStatus(dist <= allowedRadius ? "INSIDE" : "OUTSIDE");
+            }
+          }
+        },
+        (err) => {
+          console.warn("Geolocation watch update:", err);
+        },
+        {
+          enableHighAccuracy: true,
+          maximumAge: 0,
+          timeout: 15000,
+        }
+      );
+      watchIdRef.current = watchId;
+    } catch (e) {
+      console.warn("watchPosition setup error:", e);
+    }
+
+    return () => {
+      if (watchIdRef.current != null && navigator?.geolocation) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+        watchIdRef.current = null;
+      }
+    };
+  }, [isOpen, officeLat, officeLon, officeRadius]);
 
   useEffect(() => {
     if (!isOpen || !isCameraActive) return;
@@ -476,73 +525,57 @@ export default function BiometricCheckInModal({
         </div>
 
         <div className="p-3.5 sm:p-5 space-y-3 sm:space-y-4 overflow-y-auto flex-1 min-h-0">
+          {/* Location Status Bar (Compact & Sleek) */}
           <div
-            className={`p-3.5 rounded-xl border text-xs flex items-center justify-between gap-3 ${
+            className={`px-3 py-2 rounded-xl border flex items-center justify-between gap-2 transition-all ${
               locationStatus === "INSIDE"
-                ? "bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300"
+                ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-400"
                 : locationStatus === "OUTSIDE"
-                ? "bg-rose-50 dark:bg-rose-950/30 border-rose-300 dark:border-rose-900 text-rose-800 dark:text-rose-300"
+                ? "bg-rose-500/10 border-rose-500/20 text-rose-700 dark:text-rose-400"
                 : locationStatus === "LOCATING"
-                ? "bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-300"
-                : "bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300"
+                ? "bg-blue-500/10 border-blue-500/20 text-blue-700 dark:text-blue-400"
+                : "bg-amber-500/10 border-amber-500/20 text-amber-700 dark:text-amber-400"
             }`}
           >
-            <div className="flex items-center gap-2.5">
-              {locationStatus === "INSIDE" && <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />}
-              {locationStatus === "OUTSIDE" && <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />}
-              {locationStatus === "LOCATING" && <RefreshCw className="w-4 h-4 shrink-0 animate-spin text-blue-600 dark:text-blue-400" />}
-              {locationStatus === "ERROR" && <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400" />}
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              {locationStatus === "INSIDE" && (
+                <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              )}
+              {locationStatus === "OUTSIDE" && (
+                <ShieldAlert className="size-4 shrink-0 text-rose-600 dark:text-rose-400" />
+              )}
+              {locationStatus === "LOCATING" && (
+                <RefreshCw className="size-4 shrink-0 animate-spin text-blue-600 dark:text-blue-400" />
+              )}
+              {locationStatus === "ERROR" && (
+                <AlertTriangle className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              )}
 
-              <div className="min-w-0">
-                <p className="font-semibold">
-                  {locationStatus === "INSIDE" && `Inside Office Perimeter (${distanceFromOffice ?? 0}m away)`}
-                  {locationStatus === "OUTSIDE" && `Outside Office Boundary (${distanceFromOffice}m away)`}
-                  {locationStatus === "LOCATING" && "Acquiring High-Precision GPS..."}
-                  {locationStatus === "ERROR" && "Location Check Failed"}
-                </p>
-                <p className="opacity-90 text-[11px] mt-0.5">
-                  {locationStatus === "INSIDE" && `Allowed radius: ${allowedRadius}m • Office: ${officeLocation?.officeName || "HQ"}`}
-                  {locationStatus === "OUTSIDE" && `Attendance blocked! Allowed limit is ${allowedRadius}m.`}
-                  {locationStatus === "LOCATING" && "Determining distance from office coordinates..."}
-                  {locationStatus === "ERROR" && (gpsError || "Enable GPS location permissions.")}
-                </p>
-                {locationStatus === "ERROR" && (
-                  <div className="mt-2 flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={detectLocation}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-600 hover:bg-amber-500 text-white font-medium text-[11px] transition-colors"
-                    >
-                      <RefreshCw className="w-3 h-3" />
-                      Retry GPS
-                    </button>
-                    {process.env.NODE_ENV === "development" && officeLat != null && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const mockCoords = { latitude: officeLat, longitude: officeLon, accuracy: 10 };
-                          setCoords(mockCoords);
-                          setDistanceFromOffice(0);
-                          setLocationStatus("INSIDE");
-                          setGpsError(null);
-                        }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white/80 dark:bg-zinc-800 border border-border text-[11px] font-medium text-foreground hover:bg-muted transition-colors"
-                      >
-                        Simulate Office (Dev)
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
+              <p className="font-semibold text-xs sm:text-[13px] truncate">
+                {locationStatus === "INSIDE" && `Inside Office (${distanceFromOffice ?? 0}m away)`}
+                {locationStatus === "OUTSIDE" &&
+                  `You are ${distanceFromOffice != null ? `${distanceFromOffice}m` : "..."} away from office`}
+                {locationStatus === "LOCATING" && "Acquiring GPS location..."}
+                {locationStatus === "ERROR" && (gpsError || "Location unavailable")}
+              </p>
             </div>
 
+            {/* Refresh Icon Button */}
             <button
               type="button"
               onClick={detectLocation}
-              title="Refresh GPS"
-              className="p-1.5 rounded-md hover:bg-black/5 dark:hover:bg-white/5 transition-colors shrink-0"
+              disabled={isDetectingGps}
+              className={`p-1.5 rounded-lg transition-colors cursor-pointer shrink-0 disabled:opacity-50 ${
+                locationStatus === "OUTSIDE"
+                  ? "hover:bg-rose-500/20 active:bg-rose-500/30 text-rose-700 dark:text-rose-300"
+                  : locationStatus === "INSIDE"
+                  ? "hover:bg-emerald-500/20 active:bg-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                  : "hover:bg-muted active:bg-muted/80 text-foreground"
+              }`}
+              title="Refresh location"
+              aria-label="Refresh location"
             >
-              <Compass className="w-4 h-4" />
+              <RefreshCw className={`size-4 ${isDetectingGps ? "animate-spin" : ""}`} />
             </button>
           </div>
 
