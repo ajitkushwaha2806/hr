@@ -5,10 +5,11 @@ const config: CapacitorConfig = {
   appName: 'HrBook',
   webDir: 'public',
   server: {
-    url: 'https://hrbook.in',
+    url: 'https://app.hrbook.in',
     errorPath: 'offline.html',
     cleartext: true,
     allowNavigation: [
+      'app.hrbook.in',
       'hrbook.in',
       '*.hrbook.in',
       '*.magicscale.in',

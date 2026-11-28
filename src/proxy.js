@@ -18,36 +18,47 @@ function isPublicPath(pathname) {
 }
 
 export async function proxy(req) {
-  const { pathname } = req.nextUrl;
-  const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-  const session = token ? await verifySessionToken(token) : null;
+  try {
+    const { pathname } = req.nextUrl;
+    const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+    const session = token ? await verifySessionToken(token) : null;
 
-  if (pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up")) {
-    if (session?.userId) {
-      return NextResponse.redirect(new URL("/", req.url));
+    if (pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up")) {
+      if (session?.userId) {
+        const homeUrl = req.nextUrl.clone();
+        homeUrl.pathname = "/";
+        homeUrl.search = "";
+        return NextResponse.redirect(homeUrl);
+      }
+      return NextResponse.next();
     }
+
+    if (isPublicPath(pathname)) {
+      return NextResponse.next();
+    }
+
+    if (!session?.userId) {
+      if (pathname.startsWith("/api/")) {
+        return NextResponse.json(
+          { success: false, message: "Authentication required. Please sign in." },
+          { status: 401 }
+        );
+      }
+      const signInUrl = req.nextUrl.clone();
+      signInUrl.pathname = "/sign-in";
+      signInUrl.search = "";
+      return NextResponse.redirect(signInUrl);
+    }
+
+    return NextResponse.next();
+  } catch (err) {
+    console.error("[proxy] Middleware error:", err);
     return NextResponse.next();
   }
-
-  if (isPublicPath(pathname)) {
-    return NextResponse.next();
-  }
-
-  if (!session?.userId) {
-    if (pathname.startsWith("/api/")) {
-      return NextResponse.json(
-        { success: false, message: "Authentication required. Please sign in." },
-        { status: 401 }
-      );
-    }
-    return NextResponse.redirect(new URL("/sign-in", req.url));
-  }
-
-  return NextResponse.next();
 }
 
 export default proxy;
 
 export const config = {
-  matcher: ["/((?!_next|.*\\..*).*)", "/", "/(api|trpc)(.*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)", "/"],
 };

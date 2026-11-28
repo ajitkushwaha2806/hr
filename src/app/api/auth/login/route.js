@@ -16,7 +16,7 @@ export const POST = withErrorHandler(async (req) => {
     throw new BadRequestError("Email and password are required");
   }
 
-  const user = await User.findOne({ email });
+  const user = await User.findOne({ email }).select("+passwordHash");
   if (!user) {
     throw new UnauthorizedError("Invalid email or password");
   }
