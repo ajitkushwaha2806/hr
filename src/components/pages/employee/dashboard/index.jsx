@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useUser } from "@clerk/nextjs";
+import { useAuthUser } from "@/provider/auth";
 import { Skeleton } from "@/components/ui/skeleton";
+import Asset from "@/components/common/Asset";
 import { useCalendar } from "@/store/hooks/useCalendar";
 import { useAttendance } from "@/store/hooks/useAttendance";
 import AttendanceCalendar from "./fragments/attendance-calendar";
@@ -9,12 +10,12 @@ import AttendancePunchBar from "./fragments/attendance-punch-bar";
 import { CheckCircle2, Clock, AlertCircle, XCircle } from "lucide-react";
 
 export default function EmployeeDashboard() {
-  const { user } = useUser();
+  const { user } = useAuthUser();
   const { year, month, days = [], todayString, isLoading: isCalendarLoading, isFetching: isCalendarFetching, nextMonth, prevMonth, jumpToToday } = useCalendar();
   const { todayStatus, refreshAttendance, isLoading: isAttendanceLoading } = useAttendance();
 
   const employee = todayStatus?.employee;
-  const displayName = employee?.name || user?.firstName || user?.fullName || "Employee";
+  const displayName = employee?.name || user?.firstName || user?.name || "Employee";
 
   const presentDays = days.filter(
     (d) => d.attendanceStatus === "PRESENT" || d.attendanceStatus === "HALF_DAY" || d.attendanceStatus === "CHECKED_IN"
@@ -70,17 +71,11 @@ export default function EmployeeDashboard() {
             className="relative shrink-0 block group transition-transform active:scale-95"
             title="View Employee Profile"
           >
-            <div className="size-11 sm:size-12 rounded-xl border border-border/80 overflow-hidden bg-muted group-hover:border-emerald-500/60 shadow-2xs transition-colors">
-              <img
-                src={employee?.avatar || user?.imageUrl || "/placeholder.png"}
-                alt={displayName}
-                onError={(e) => {
-                  e.currentTarget.onerror = null;
-                  e.currentTarget.src = "/placeholder.png";
-                }}
-                className="w-full h-full object-cover"
-              />
-            </div>
+            <Asset
+              src={employee?.avatar || user?.imageUrl}
+              name={displayName}
+              className="size-11 sm:size-12 rounded-md border border-border/80 group-hover:border-primary/60 shadow-2xs transition-colors"
+            />
             {todayStatus?.hasCheckedIn && (
               <span
                 className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full bg-emerald-500 border-2 border-background"

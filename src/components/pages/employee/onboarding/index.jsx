@@ -3,19 +3,19 @@ import { useRouter } from "next/navigation";
 import Loader from "@/components/global/loader";
 import { useState, useEffect, useRef } from "react";
 import { useOnboarding } from "@/store/hooks/useOnboarding";
+import { useOrganization } from "@/store/hooks/useOrganization";
 import useNotification from "@/store/hooks/useNotification";
 import { STEPS, DRAFT_STORAGE_KEY_PREFIX } from "./constants";
 import { NOTIFICATION_MESSAGES } from "@/constants/notification";
-import { useClerk, useOrganization, useUser } from "@clerk/nextjs";
+import { useAuthUser } from "@/provider/auth";
 import { getInitialFormData, buildOnboardingPayload, validateStep } from "./helpers";
 import { OnboardingHeader, FormFooter, Step1Personal, Step2Role, Step3Addresses, Step4Documents, Step5Nda } from "./fragments";
 
 export default function EmployeeOnboarding() {
   const router = useRouter();
-  const { signOut } = useClerk();
-  const { user: clerkUser } = useUser();
-  const { organization } = useOrganization();
+  const { user: clerkUser, signOut } = useAuthUser();
   const notify = useNotification();
+  const { organization } = useOrganization();
   const { user, companyDetails, isOnboarded, isLoading, isSubmitting, submitOnboarding } = useOnboarding();
 
   const [activeStep, setActiveStep] = useState(1);
@@ -309,9 +309,9 @@ export default function EmployeeOnboarding() {
         onSignOut={handleSignOut}
       />
 
-      <main className="flex-1 w-full px-3 sm:px-2 lg:px-6 py-3 sm:py-3 flex flex-col">
-        <div className="w-full bg-white dark:bg-zinc-900 p-2 sm:p-4 lg:p-8 rounded-md border border-border/50 shadow-xs">
-          <form onSubmit={handleSubmit} className="space-y-8 sm:space-y-10">
+      <main className="flex-1 w-full px-0 sm:px-4 lg:px-6 py-0 sm:py-4 flex flex-col">
+        <div className="w-full flex-1 sm:flex-initial bg-white dark:bg-zinc-900 px-4 py-4 sm:p-6 lg:p-8 sm:rounded-md sm:border sm:border-border/50 sm:shadow-xs">
+          <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-8">
             {activeStep === 1 && (
               <Step1Personal
                 formData={formData}

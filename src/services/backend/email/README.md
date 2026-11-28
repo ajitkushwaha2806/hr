@@ -1,6 +1,6 @@
-# TrueHR Emailing Service & Templates Architecture
+# HrBook.in Emailing Service & Templates Architecture
 
-A modular, plug-and-play email service for TrueHR. Define your email templates inside the `templates/` folder and trigger emails from anywhere with a single function call.
+A modular, plug-and-play email service for HrBook.in. Define your email templates inside the `templates/` folder and trigger emails from anywhere with a single function call.
 
 ---
 
@@ -20,7 +20,7 @@ await sendTemplateEmail({
     department: "Engineering",
     designation: "Full Stack Engineer",
     email: "ajit@company.com",
-    loginUrl: "https://truehr.magicscale.in/sign-in",
+    loginUrl: "https://hrbook.in/sign-in",
   },
 });
 ```
@@ -53,7 +53,7 @@ export const myNewTemplate = {
   // Subject line (can be a string or a dynamic function)
   subject: (data) => `New Project Assigned: ${data.projectName || "Project"}`,
 
-  // HTML Body (rendered inside the responsive TrueHR base layout)
+  // HTML Body (rendered inside the responsive HrBook.in base layout)
   html: (data) => {
     const { name = "Colleague", projectName = "", deadline = "" } = data;
 
@@ -134,7 +134,7 @@ SMTP_PASS=your-app-password
 SMTP_SECURE=false
 
 # Sender Identity
-EMAIL_FROM="TrueHR People Operations" <no-reply@yourcompany.com>
+EMAIL_FROM="HrBook.in People Operations" <no-reply@yourcompany.com>
 ```
 
 > **Developer Safe Fallback**: If no SMTP credentials are configured, the service will **NOT** crash. It runs in mock preview mode, logging the formatted email to the server console with complete debug info.

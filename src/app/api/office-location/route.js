@@ -20,3 +20,16 @@ export const POST = withErrorHandler(async (req) => {
 
   return successResponse(updatedLocation, "Office location calibrated successfully");
 });
+
+export const PATCH = withErrorHandler(async (req) => {
+  const { orgId } = await getAuthContext();
+  const organizationId = orgId || "default_org";
+  const body = await req.json();
+
+  const updatedLocation = await OfficeLocationService.updateWeeklyOffDays(
+    organizationId,
+    body?.weeklyOffDays
+  );
+
+  return successResponse(updatedLocation, "Company weekly off days updated successfully");
+});

@@ -191,10 +191,10 @@ export function EmployeeProfileTab({ employee }) {
               }
             />
             <InfoItem
-              label="Base Salary"
+              label="Monthly Salary"
               value={
                 employee.salary
-                  ? `₹ ${Number(employee.salary).toLocaleString("en-IN")}`
+                  ? `₹ ${Number(employee.salary).toLocaleString("en-IN")} / month`
                   : "Not set"
               }
             />

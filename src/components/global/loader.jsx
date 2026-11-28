@@ -50,7 +50,7 @@ export default function Loader({
     return (
       <div
         className={cn(
-          "min-h-screen w-full flex items-center justify-center bg-background/60 dark:bg-zinc-950/80 backdrop-blur-xs select-none",
+          "min-h-screen w-full flex items-center justify-center bg-background/85 dark:bg-zinc-950/90 select-none",
           className
         )}
         {...props}

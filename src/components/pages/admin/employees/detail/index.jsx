@@ -13,6 +13,8 @@ import {
   ShieldCheck,
   AlertCircle,
   ChevronDown,
+  FileText,
+  Calculator,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Asset } from "@/components/common/Asset";
@@ -27,6 +29,8 @@ import {
   AttendanceLogTable,
   SendEmailModal,
 } from "./fragments";
+import OfferLetterModal from "../modals/offer-letter-modal";
+import PayslipModal from "../modals/payslip-modal";
 
 export default function EmployeeDetailView({
   employeeId,
@@ -48,6 +52,8 @@ export default function EmployeeDetailView({
   // Edit sheet modal state
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
+  const [isOfferLetterModalOpen, setIsOfferLetterModalOpen] = useState(false);
+  const [isPayslipModalOpen, setIsPayslipModalOpen] = useState(false);
 
   // Hook fetching both employee profile and monthly attendance
   const {
@@ -123,7 +129,7 @@ export default function EmployeeDetailView({
   // Loading skeleton
   if (isLoadingEmployee) {
     return (
-      <div className="flex flex-col m-2 sm:m-4 space-y-6 min-w-0 pb-24 sm:pb-8 animate-pulse">
+      <div className="flex flex-col m-2 sm:m-4 space-y-6 min-w-0 pb-3 sm:pb-6 animate-pulse">
         <div className="h-8 w-40 bg-muted/60 rounded-md" />
         <div className="h-44 bg-card rounded-md border border-border/60 p-6" />
         <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
@@ -163,7 +169,7 @@ export default function EmployeeDetailView({
   const fullName = `${employee.firstName || ""} ${employee.lastName || ""}`.trim() || employee.name;
 
   return (
-    <div className="flex flex-col m-2 sm:m-4 space-y-3 sm:space-y-4 min-w-0 pb-28 sm:pb-8">
+    <div className="flex flex-col m-2 sm:m-4 space-y-3 sm:space-y-4 min-w-0 pb-3 sm:pb-6">
       {/* Top Navigation & Action Bar */}
       <div className="bg-card dark:bg-zinc-900 border border-border/80 rounded-md px-3 py-2 sm:px-4 sm:py-2.5 shadow-2xs flex items-center justify-between gap-3 min-w-0 transition-all">
         {/* Left: Back Link & Breadcrumb */}
@@ -190,6 +196,28 @@ export default function EmployeeDetailView({
 
         {/* Right: Quick Action Buttons */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsOfferLetterModalOpen(true)}
+            className="h-8 text-xs font-semibold gap-1.5 rounded-md border-border/80 hover:bg-muted active:scale-95 transition-all shadow-2xs px-2.5 sm:px-3 cursor-pointer text-blue-600 dark:text-blue-400 hover:border-blue-500/40"
+            title="Generate & Send Offer Letter"
+          >
+            <FileText className="size-3.5 text-blue-600 dark:text-blue-400" />
+            <span className="hidden sm:inline">Offer Letter</span>
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsPayslipModalOpen(true)}
+            className="h-8 text-xs font-semibold gap-1.5 rounded-md border-border/80 hover:bg-muted active:scale-95 transition-all shadow-2xs px-2.5 sm:px-3 cursor-pointer text-indigo-600 dark:text-indigo-400 hover:border-indigo-500/40"
+            title="Generate & Send Monthly Payslip"
+          >
+            <Calculator className="size-3.5 text-indigo-600 dark:text-indigo-400" />
+            <span className="hidden sm:inline">Payslip</span>
+          </Button>
+
           <Button
             variant="outline"
             size="sm"
@@ -467,6 +495,20 @@ export default function EmployeeDetailView({
       <SendEmailModal
         isOpen={isEmailModalOpen}
         onClose={() => setIsEmailModalOpen(false)}
+        employee={employee}
+      />
+
+      {/* Offer Letter Generator Modal */}
+      <OfferLetterModal
+        isOpen={isOfferLetterModalOpen}
+        onClose={() => setIsOfferLetterModalOpen(false)}
+        employee={employee}
+      />
+
+      {/* Payslip Generator Modal */}
+      <PayslipModal
+        isOpen={isPayslipModalOpen}
+        onClose={() => setIsPayslipModalOpen(false)}
         employee={employee}
       />
     </div>

@@ -40,6 +40,11 @@ export const AttendanceService = {
     return res.data;
   },
 
+  async updateWeeklyOffDays(weeklyOffDays) {
+    const res = await axios.patch(API_ENDPOINTS.OFFICE_LOCATION.SET, { weeklyOffDays });
+    return res.data;
+  },
+
   async getAdminAttendanceLogs(params = {}) {
     const res = await axios.get(API_ENDPOINTS.ATTENDANCE.ADMIN_LOGS, { params });
     return res.data;

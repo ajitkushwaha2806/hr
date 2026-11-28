@@ -1,12 +1,11 @@
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { getAuthUser } from "@/lib/api/helpers/auth";
 import { uploadToS3 } from "@/lib/services/s3";
 import { withErrorHandler, successResponse, BadRequestError, UnauthorizedError } from "@/lib/api/response-handler";
 
 export const POST = withErrorHandler(async (req) => {
-  const { userId } = await auth();
-  const clerkUser = await currentUser();
+  const clerkUser = await getAuthUser();
 
-  if (!userId || !clerkUser) {
+  if (!clerkUser?.id) {
     throw new UnauthorizedError("Please sign in to upload documents");
   }
 

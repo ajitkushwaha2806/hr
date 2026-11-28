@@ -1,33 +1,29 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { FloatingField } from "@/components/ui/floating-field";
 import { DEPARTMENT_SUGGESTIONS } from "../constants";
-import { Building2, X, Plus, Sparkles } from "lucide-react";
+import { X, Plus, Sparkles, Loader2 } from "lucide-react";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
 
-export default function DepartmentModal({
-  isOpen,
+function DepartmentModalInner({
   onClose,
   onSubmit,
   isSubmitting = false,
   editingDepartment = null,
 }) {
-  const [departmentName, setDepartmentName] = useState("");
-  const [designations, setDesignations] = useState([]);
+  const [departmentName, setDepartmentName] = useState(() => editingDepartment?.name || "");
+  const [designations, setDesignations] = useState(() => editingDepartment?.designations || []);
   const [currentDesignationInput, setCurrentDesignationInput] = useState("");
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (editingDepartment) {
-      setDepartmentName(editingDepartment.name || "");
-      setDesignations(editingDepartment.designations || []);
-    } else {
-      setDepartmentName("");
-      setDesignations([]);
-    }
-    setCurrentDesignationInput("");
-    setError("");
-  }, [editingDepartment, isOpen]);
 
   const handleAddTag = (tagToAdd) => {
     const trimmed = (tagToAdd || currentDesignationInput).trim();
@@ -68,7 +64,7 @@ export default function DepartmentModal({
       return;
     }
 
-    let finalDesignations = [...designations];
+    const finalDesignations = [...designations];
     const pending = currentDesignationInput.trim();
     if (pending && !finalDesignations.some((d) => d.toLowerCase() === pending.toLowerCase())) {
       finalDesignations.push(pending);
@@ -81,82 +77,44 @@ export default function DepartmentModal({
     });
   };
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
-      {/* Backdrop click to dismiss */}
-      <div className="absolute inset-0 cursor-pointer" onClick={onClose} />
+    <Sheet open onOpenChange={(open) => !open && onClose()}>
+      <SheetContent
+        side="right"
+        className="w-full sm:max-w-lg p-0 flex flex-col bg-white dark:bg-zinc-950 border-l border-border/50 shadow-2xl"
+      >
+        <SheetHeader className="px-4 sm:px-6 py-3.5 sm:py-4 pr-12 border-b border-border/40 shrink-0">
+          <SheetTitle className="text-base sm:text-lg font-bold text-foreground truncate">
+            {editingDepartment ? "Edit Department" : "Add New Department"}
+          </SheetTitle>
+          <SheetDescription className="text-xs text-muted-foreground mt-0.5 truncate">
+            Configure department name &amp; roles
+          </SheetDescription>
+        </SheetHeader>
 
-      {/* Drawer on mobile, Center modal on desktop */}
-      <div className="relative w-full sm:max-w-md bg-card rounded-t-[28px] sm:rounded-2xl border-t sm:border border-border/80 shadow-2xl overflow-hidden flex flex-col max-h-[90vh] sm:max-h-[85vh] animate-in slide-in-from-bottom duration-300 sm:slide-in-from-bottom-0 sm:zoom-in-95 ease-out z-10">
-        {/* Mobile Drawer Pull Indicator */}
-        <div className="flex sm:hidden justify-center pt-2.5 pb-1 bg-muted/40 cursor-grab">
-          <div className="w-12 h-1.5 bg-muted-foreground/30 rounded-full" />
-        </div>
-
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3 sm:py-3.5 border-b border-border/60 bg-muted/40 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="size-8.5 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 border border-primary/20 shadow-2xs">
-              <Building2 className="size-4" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="font-bold text-sm sm:text-base text-foreground tracking-tight truncate">
-                {editingDepartment ? "Edit Department" : "Add New Department"}
-              </h2>
-              <p className="text-[11px] text-muted-foreground truncate">
-                Configure department name & roles
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0 ml-2"
-            title="Close"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
-
-        {/* Form Container */}
-        <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          {/* Scrollable Form Body */}
-          <div className="flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-4 text-xs">
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 space-y-5">
             {error && (
-              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-xs text-rose-700 dark:text-rose-300">
+              <div className="p-2.5 rounded-md bg-rose-500/10 border border-rose-500/25 text-xs font-medium text-rose-600 dark:text-rose-400">
                 {error}
               </div>
             )}
 
-            <div className="space-y-1.5">
-              <label htmlFor="deptName" className="text-xs font-semibold text-foreground">
-                Department Name *
-              </label>
-              <Input
-                id="deptName"
-                placeholder="e.g. Engineering, Sales, Marketing"
-                value={departmentName}
-                onChange={(e) => setDepartmentName(e.target.value)}
-                className="h-10 text-xs rounded-xl"
-                autoFocus
-              />
-            </div>
+            <FloatingField
+              id="deptName"
+              label="Department Name *"
+              placeholder="e.g. Engineering, Sales, Marketing"
+              value={departmentName}
+              onChange={(e) => setDepartmentName(e.target.value)}
+              className="pt-1"
+              autoFocus
+            />
 
             {!editingDepartment && (
-              <div className="space-y-1.5">
-                <span className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
-                  <Sparkles className="size-3 text-primary" /> Quick Suggestions
+              <div className="space-y-2">
+                <span className="text-[11px] font-semibold text-muted-foreground flex items-center gap-1.5">
+                  <Sparkles className="size-3.5 text-primary" /> Quick Suggestions
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {DEPARTMENT_SUGGESTIONS.slice(0, 4).map((sugg) => (
@@ -164,7 +122,7 @@ export default function DepartmentModal({
                       key={sugg.name}
                       type="button"
                       onClick={() => handleSelectSuggestion(sugg)}
-                      className="text-[11px] px-2.5 py-1 rounded-lg bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground border border-border/50 transition-colors cursor-pointer font-medium"
+                      className="text-[11px] px-2.5 py-1 rounded-md bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground border border-border/60 transition-colors cursor-pointer font-medium"
                     >
                       + {sugg.name}
                     </button>
@@ -173,12 +131,12 @@ export default function DepartmentModal({
               </div>
             )}
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <label className="text-xs font-semibold text-foreground">
+                <Label className="text-xs font-bold text-foreground">
                   Designations / Roles
-                </label>
-                <span className="text-[10px] text-muted-foreground">Optional</span>
+                </Label>
+                <span className="text-[11px] text-muted-foreground">Optional</span>
               </div>
 
               <div className="flex items-center gap-2">
@@ -192,31 +150,31 @@ export default function DepartmentModal({
                       handleAddTag();
                     }
                   }}
-                  className="h-10 text-xs rounded-xl flex-1"
+                  className="h-10 text-xs rounded-md flex-1"
                 />
                 <Button
                   type="button"
                   onClick={() => handleAddTag()}
-                  size="sm"
                   variant="outline"
-                  className="h-10 px-3.5 text-xs font-semibold shrink-0 cursor-pointer rounded-xl"
+                  className="h-10 px-3.5 text-xs font-semibold shrink-0 cursor-pointer rounded-md gap-1"
                 >
-                  <Plus className="size-3.5 mr-1" /> Add
+                  <Plus className="size-3.5" />
+                  <span>Add</span>
                 </Button>
               </div>
 
-              {designations.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 pt-1 max-h-36 overflow-y-auto pr-1">
+              {designations.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5 pt-1">
                   {designations.map((desig) => (
                     <span
                       key={desig}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg bg-primary/10 text-primary border border-primary/20 shadow-2xs"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-md bg-primary/10 text-primary border border-primary/20"
                     >
                       <span>{desig}</span>
                       <button
                         type="button"
                         onClick={() => handleRemoveTag(desig)}
-                        className="hover:text-rose-600 transition-colors p-0.5 rounded cursor-pointer"
+                        className="hover:text-rose-600 transition-colors p-0.5 rounded-sm cursor-pointer"
                         title="Remove"
                       >
                         <X className="size-3" />
@@ -224,35 +182,62 @@ export default function DepartmentModal({
                     </span>
                   ))}
                 </div>
+              ) : (
+                <p className="text-[11px] text-muted-foreground bg-muted/30 border border-dashed border-border/60 rounded-md px-3 py-2.5">
+                  No roles added yet. Add job titles like Manager, Associate, or Lead.
+                </p>
               )}
             </div>
           </div>
 
           {/* Sticky Bottom Actions */}
-          <div className="p-3.5 sm:p-4 border-t border-border/70 bg-card/95 backdrop-blur-md shrink-0 flex items-center gap-2.5 pb-safe pb-4 shadow-[0_-4px_12px_rgba(0,0,0,0.03)]">
-            <button
+          <div className="px-4 py-2.5 sm:px-6 sm:py-3 border-t border-border/40 bg-muted/20 grid grid-cols-2 gap-2.5 shrink-0 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] sm:pb-3">
+            <Button
               type="button"
+              variant="outline"
               onClick={onClose}
-              className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl border border-border text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer text-center"
+              disabled={isSubmitting}
+              className="w-full h-10.5 px-4 rounded-md text-xs sm:text-sm font-semibold cursor-pointer"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               disabled={isSubmitting}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs shadow-xs transition-colors disabled:opacity-50 cursor-pointer text-center"
+              className="w-full h-10.5 px-4 rounded-md text-xs sm:text-sm font-semibold cursor-pointer gap-1.5"
             >
-              <span>
-                {isSubmitting
-                  ? "Saving..."
-                  : editingDepartment
-                  ? "Update Department"
-                  : "Save Department"}
-              </span>
-            </button>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="size-3.5 animate-spin" />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                <span>{editingDepartment ? "Update Department" : "Save Department"}</span>
+              )}
+            </Button>
           </div>
         </form>
-      </div>
-    </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+export default function DepartmentModal({
+  isOpen,
+  onClose,
+  onSubmit,
+  isSubmitting = false,
+  editingDepartment = null,
+}) {
+  if (!isOpen) return null;
+
+  return (
+    <DepartmentModalInner
+      key={editingDepartment?._id || "new-dept"}
+      onClose={onClose}
+      onSubmit={onSubmit}
+      isSubmitting={isSubmitting}
+      editingDepartment={editingDepartment}
+    />
   );
 }

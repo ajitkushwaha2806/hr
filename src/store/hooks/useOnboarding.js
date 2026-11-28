@@ -1,5 +1,6 @@
 "use client";
-import { useOrganization, useUser } from "@clerk/nextjs";
+import { useAuthUser } from "@/provider/auth";
+import { useOrganization } from "@/store/hooks/useOrganization";
 import useNotification from "@/store/hooks/useNotification";
 import { NOTIFICATION_MESSAGES } from "@/constants/notification";
 import { extractErrorMessage } from "@/lib/helpers/notification";
@@ -9,14 +10,18 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 export function useOnboarding() {
   const queryClient = useQueryClient();
   const notification = useNotification();
-  const { organization, membership } = useOrganization();
-  const { user: clerkUser } = useUser();
+  const { membership } = useOrganization();
+  const { user: authUser, isLoaded: isAuthLoaded, isSignedIn } = useAuthUser();
 
   const { data, isLoading, isFetching, error, refetch } = useQuery({
-    queryKey: ["onboarding-status", organization?.id || "personal"],
+    queryKey: ["onboarding-status"],
+    enabled: Boolean(isAuthLoaded && isSignedIn),
     queryFn: () => OnboardingFrontendService.getStatus(),
     staleTime: 5 * 60 * 1000,
+    gcTime: 15 * 60 * 1000,
+    retry: false,
     refetchOnWindowFocus: false,
+    refetchOnMount: false,
     select: (res) => res?.data || res || {},
   });
 
@@ -37,7 +42,7 @@ export function useOnboarding() {
   const rawRole =
     membership?.role ||
     data?.user?.role ||
-    clerkUser?.publicMetadata?.role ||
+    authUser?.role ||
     "org:member";
 
   const roleStr = String(rawRole).toLowerCase();
@@ -54,8 +59,9 @@ export function useOnboarding() {
     companyDetails: data?.companyDetails || null,
     isOnboarded: isAdmin ? true : Boolean(data?.user?.isOnboarded),
     isAdmin,
+    needsOrganization: Boolean(data?.needsOrganization),
     role: rawRole,
-    isLoading,
+    isLoading: !isAuthLoaded || (isSignedIn && isLoading),
     isFetching,
     error,
     refetch,

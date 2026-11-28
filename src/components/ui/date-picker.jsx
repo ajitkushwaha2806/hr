@@ -6,6 +6,7 @@ import { Calendar as CalendarIcon, ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 function safeParseDate(value) {
   if (!value) return null;
@@ -35,6 +36,7 @@ function DatePicker({
   className = "",
   minYear = 1940,
   maxYear = 2027,
+  minDate = null,
   displayFormat = "dd MMM yyyy",
 }) {
   const [open, setOpen] = useState(false);
@@ -127,29 +129,37 @@ function DatePicker({
         className="rounded-md border border-border/80 bg-popover shadow-xl p-3 z-[100] w-auto"
       >
         <div className="flex items-center gap-2 pb-2.5 mb-2 border-b border-border/60">
-          <select
-            value={currentMonth.getMonth()}
-            onChange={(e) => handleMonthSelect(Number(e.target.value))}
-            className="flex-1 h-9 rounded-md bg-muted/70 dark:bg-zinc-800 border border-border/60 text-xs font-medium px-2.5 text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+          <Select
+            value={String(currentMonth.getMonth())}
+            onValueChange={(val) => handleMonthSelect(Number(val))}
           >
-            {MONTH_NAMES.map((m, idx) => (
-              <option key={m} value={idx}>
-                {m}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className="flex-1 h-8.5 rounded-md bg-muted/50 border-border/60 text-xs font-semibold">
+              <SelectValue>{MONTH_NAMES[currentMonth.getMonth()]}</SelectValue>
+            </SelectTrigger>
+            <SelectContent className="z-[200]">
+              {MONTH_NAMES.map((m, idx) => (
+                <SelectItem key={m} value={String(idx)} className="text-xs">
+                  {m}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
-          <select
-            value={currentMonth.getFullYear()}
-            onChange={(e) => handleYearSelect(Number(e.target.value))}
-            className="w-24 h-9 rounded-md bg-muted/70 dark:bg-zinc-800 border border-border/60 text-xs font-medium px-2.5 text-foreground focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer"
+          <Select
+            value={String(currentMonth.getFullYear())}
+            onValueChange={(val) => handleYearSelect(Number(val))}
           >
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger className="w-24 h-8.5 rounded-md bg-muted/50 border-border/60 text-xs font-semibold font-mono">
+              <SelectValue>{currentMonth.getFullYear()}</SelectValue>
+            </SelectTrigger>
+            <SelectContent className="z-[200]">
+              {years.map((y) => (
+                <SelectItem key={y} value={String(y)} className="text-xs font-mono">
+                  {y}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <Calendar
@@ -158,7 +168,7 @@ function DatePicker({
           onSelect={handleSelect}
           month={currentMonth}
           onMonthChange={setCurrentMonth}
-          disabled={(date) => date > new Date(2027, 11, 31)}
+          disabled={(date) => (minDate && date < minDate) || date > new Date(2027, 11, 31)}
           className="p-0"
         />
       </PopoverContent>

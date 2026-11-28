@@ -7,33 +7,55 @@ import { getAuthContext, getAuthUser } from "@/lib/api/helpers/auth";
 import { withErrorHandler, successResponse, NotFoundError, UnauthorizedError } from "@/lib/api/response-handler";
 
 export const GET = withErrorHandler(async () => {
-  const clerkUser = await getAuthUser();
-  if (!clerkUser?.id) {
+  const { userId, orgId, sessionClaims } = await getAuthContext();
+  if (!userId) {
     throw new UnauthorizedError("Authentication required");
   }
 
-  const { orgId } = await getAuthContext();
   await dbConnect();
 
-  const userEmail = (
-    clerkUser.primaryEmailAddress?.emailAddress ||
-    clerkUser.emailAddresses?.[0]?.emailAddress ||
-    ""
-  ).toLowerCase().trim();
-
-  const query = {
-    $or: [
-      { clerkId: clerkUser.id },
-      ...(userEmail ? [{ email: { $regex: new RegExp(`^${userEmail}$`, "i") } }] : []),
-    ],
-  };
-
+  // Fast path: find by clerkId directly without remote Clerk network call
   let employee = null;
   if (orgId) {
-    employee = await Employee.findOne({ ...query, organizationId: orgId }).lean();
+    employee = await Employee.findOne({ clerkId: userId, organizationId: orgId }).lean();
   }
   if (!employee) {
-    employee = await Employee.findOne(query).lean();
+    employee = await Employee.findOne({ clerkId: userId }).lean();
+  }
+
+  // Fallback to session email if clerkId not linked yet
+  if (!employee) {
+    const userEmail = (sessionClaims?.email || "").toLowerCase().trim();
+    if (userEmail) {
+      const emailRegex = { email: { $regex: new RegExp(`^${userEmail}$`, "i") } };
+      if (orgId) {
+        employee = await Employee.findOne({ ...emailRegex, organizationId: orgId }).lean();
+      }
+      if (!employee) {
+        employee = await Employee.findOne(emailRegex).lean();
+      }
+      if (employee && !employee.clerkId) {
+        await Employee.updateOne({ _id: employee._id }, { $set: { clerkId: userId } });
+      }
+    }
+  }
+
+  // Last-resort fallback to remote Clerk profile
+  if (!employee) {
+    const clerkUser = await getAuthUser().catch(() => null);
+    if (clerkUser) {
+      const userEmail = (
+        clerkUser.primaryEmailAddress?.emailAddress ||
+        clerkUser.emailAddresses?.[0]?.emailAddress ||
+        ""
+      ).toLowerCase().trim();
+      if (userEmail) {
+        employee = await Employee.findOne({ email: { $regex: new RegExp(`^${userEmail}$`, "i") } }).lean();
+        if (employee) {
+          await Employee.updateOne({ _id: employee._id }, { $set: { clerkId: userId } });
+        }
+      }
+    }
   }
 
   if (!employee) {

@@ -1,17 +1,9 @@
-import { SignUp } from "@clerk/nextjs";
+import AuthCard from "@/components/pages/auth/auth-card";
 
-export default function Page() {
-  return (
-    <SignUp
-      routing="path"
-      path="/sign-up"
-      fallbackRedirectUrl="/"
-      forceRedirectUrl="/"
-      appearance={{
-        layout: {
-          logoImageUrl: "/assets/icons/logo.png",
-        },
-      }}
-    />
-  );
+export const metadata = {
+  title: "Create Account | HrBook.in",
+};
+
+export default function SignUpPage() {
+  return <AuthCard initialMode="signup" />;
 }

@@ -196,8 +196,8 @@ export function AttendanceCalendar({
       case "DOUBLE_PAY_LOSS":
       case "ABSENT":
         return {
-          label: item.isDoublePayLoss || item.status === "ABSENT" ? "2x Pay Loss" : "Absent",
-          fullLabel: "Absent without Leave (Double Pay Loss = 2x LOP)",
+          label: "Absent",
+          fullLabel: "Absent (1x LOP)",
           badgeBg: "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-400 border-rose-300 dark:border-rose-800",
           dot: "bg-rose-500",
           cardBorder: "border-rose-300 dark:border-rose-800/60 hover:border-rose-400",
@@ -264,7 +264,7 @@ export function AttendanceCalendar({
             <span className="size-2 rounded-full bg-amber-500 shrink-0" /> Half Day
           </span>
           <span className="flex items-center gap-1">
-            <span className="size-2 rounded-full bg-rose-500 shrink-0" /> Absent (2x LOP)
+            <span className="size-2 rounded-full bg-rose-500 shrink-0" /> Absent
           </span>
           <span className="flex items-center gap-1">
             <span className="size-2 rounded-full bg-sky-500 shrink-0" /> Casual Leave
@@ -508,7 +508,7 @@ export function AttendanceCalendar({
                         <span className="font-semibold text-amber-600">Half Day</span> — Shift (0.5d)
                       </SelectItem>
                       <SelectItem value="ABSENT" className="text-xs">
-                        <span className="font-semibold text-rose-600">Absent</span> — Unapproved (2x LOP Penalty)
+                        <span className="font-semibold text-rose-600">Absent</span> — 1x LOP
                       </SelectItem>
                       <SelectItem value="CASUAL_LEAVE" className="text-xs">
                         <span className="font-semibold text-sky-600">Casual Leave</span> — Paid Leave (1.0d)
@@ -583,7 +583,7 @@ export function AttendanceCalendar({
                         </span>
                       ) : (
                         <span className="text-xs font-semibold text-rose-600 dark:text-rose-400">
-                          (Under 3 hrs — Marked Absent with 2x Pay Loss)
+                          (Under 3 hrs — Marked Absent)
                         </span>
                       )}
                     </span>
@@ -752,10 +752,10 @@ export function AttendanceCalendar({
                           <AlertTriangle className="size-3.5 text-rose-600" />
                           Unapproved Absence
                         </span>
-                        <span className="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold">2x Pay Loss Penalty</span>
+                        <span className="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold">Absent (1x LOP)</span>
                       </div>
                       <p className="text-[11px] text-rose-700/80 dark:text-rose-300/80 leading-relaxed">
-                        Employee was absent without taking or requesting approved leave. Policy applied: <strong>Double Pay Loss (2 days salary deduction)</strong>.
+                        Employee was absent without an approved paid leave. Standard 1 day salary deduction applies.
                       </p>
                     </div>
                   )

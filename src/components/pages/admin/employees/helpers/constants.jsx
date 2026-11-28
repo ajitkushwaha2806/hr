@@ -1,9 +1,9 @@
 export const EMPLOYEE_STATUS_FILTERS = [
-  { id: "all", label: "All Employees" },
-  { id: "Active", label: "Active" },
-  { id: "Probation", label: "Probation" },
-  { id: "On Leave", label: "On Leave" },
-  { id: "Inactive", label: "Inactive" },
+  { id: "all", value: "all", label: "All" },
+  { id: "Active", value: "Active", label: "Active" },
+  { id: "Probation", value: "Probation", label: "Probation" },
+  { id: "On Leave", value: "On Leave", label: "On Leave" },
+  { id: "Inactive", value: "Inactive", label: "Inactive" },
 ];
 
 export const DEPARTMENTS = [

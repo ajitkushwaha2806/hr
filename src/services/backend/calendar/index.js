@@ -75,9 +75,28 @@ export class CalendarService {
     const count = await CalendarDay.countDocuments({ organizationId });
     if (count === 0) {
       await this.seedOrganizationCalendar({ organizationId });
+    }
+
+    const officeLocation = await OfficeLocation.findOne({ organizationId }).select("weeklyOffDays").lean();
+    const configuredWeeklyOffs = Array.isArray(officeLocation?.weeklyOffDays)
+      ? officeLocation.weeklyOffDays
+      : ["Saturday", "Sunday"];
+    const weeklyOffShortSet = configuredWeeklyOffs.map((d) => String(d).slice(0, 3));
+
+    if (weeklyOffShortSet.length > 0) {
+      await Promise.all([
+        CalendarDay.updateMany(
+          { organizationId, isCustom: false, dayOfWeek: { $in: weeklyOffShortSet }, type: { $ne: "WEEKLY_OFF" } },
+          { $set: { type: "WEEKLY_OFF", title: "Weekly Off" } }
+        ),
+        CalendarDay.updateMany(
+          { organizationId, isCustom: false, dayOfWeek: { $nin: weeklyOffShortSet }, type: { $ne: "WORKING_DAY" } },
+          { $set: { type: "WORKING_DAY", title: "Working Day" } }
+        ),
+      ]);
     } else {
       await CalendarDay.updateMany(
-        { organizationId, type: { $ne: "WORKING_DAY" }, isCustom: false },
+        { organizationId, isCustom: false, type: { $ne: "WORKING_DAY" } },
         { $set: { type: "WORKING_DAY", title: "Working Day" } }
       );
     }
@@ -260,7 +279,7 @@ export class CalendarService {
         } else if (over === "HALF_DAY") {
           attendanceStatus = "HALF_DAY";
         } else if (over === "ABSENT") {
-          attendanceStatus = "DOUBLE_PAY_LOSS";
+          attendanceStatus = "ABSENT";
         } else if (over === "CASUAL_LEAVE") {
           attendanceStatus = "CASUAL_LEAVE";
         } else if (over === "LOP") {
@@ -324,13 +343,13 @@ export class CalendarService {
         } else if (d.title?.toLowerCase().includes("leave") || d.type === "LEAVE") {
           attendanceStatus = "CASUAL_LEAVE";
         } else if (isPast) {
-          // Past working day with no punch and no approved leave -> ABSENT with Double Pay Loss (2x LOP)!
-          attendanceStatus = "DOUBLE_PAY_LOSS";
+          // Past working day with no punch and no approved leave -> ABSENT
+          attendanceStatus = "ABSENT";
         } else if (isToday) {
           // RULE 3: For Today, status is only finalized after today ends or after checkout!
           if (isTodayDayEnded) {
-            // Day/shift ended without check-in or leave -> finalize as ABSENT (Double Pay Loss)
-            attendanceStatus = "DOUBLE_PAY_LOSS";
+            // Day/shift ended without check-in or leave -> finalize as ABSENT
+            attendanceStatus = "ABSENT";
           } else {
             // Shift is still ongoing -> do NOT show ABSENT yet (status is null/in progress)
             attendanceStatus = null;

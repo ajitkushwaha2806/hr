@@ -1,29 +1,48 @@
 "use client";
 import { useRouter, usePathname } from "next/navigation";
 import { Asset } from "@/components/common/Asset";
-import { useClerk, useUser, useOrganization } from "@clerk/nextjs";
-import { ChevronRightIcon, LogOutIcon, UserIcon, ShieldCheckIcon, Shield, UserCheck } from "lucide-react";
+import { useAuthUser } from "@/provider/auth";
+import { useOrganization } from "@/store/hooks/useOrganization";
+import { useEmployeeProfile } from "@/store/hooks/useEmployee";
+import { ChevronRightIcon, LogOutIcon, UserIcon, ShieldCheckIcon, SettingsIcon } from "lucide-react";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 export function NavUser({ user: propUser }) {
   const router = useRouter();
   const pathname = usePathname();
-  const isCurrentPathAdmin = pathname?.startsWith("/admin");
   const { isMobile } = useSidebar();
-  const { signOut } = useClerk();
-  const { user: clerkUser } = useUser();
+  const { user: authUser, signOut } = useAuthUser();
   const { membership } = useOrganization();
+  const { employee } = useEmployeeProfile();
 
   const user = {
-    avatar: propUser?.avatar || clerkUser?.imageUrl || "",
-    name: propUser?.name || clerkUser?.fullName || clerkUser?.firstName || "User",
-    email: propUser?.email || clerkUser?.primaryEmailAddress?.emailAddress || "support@truehr.in",
+    avatar: propUser?.avatar || authUser?.imageUrl || authUser?.avatar || "",
+    name: propUser?.name || authUser?.name || authUser?.firstName || "User",
+    email: propUser?.email || authUser?.email || "support@hrbook.in",
   };
 
-  const roleKey = membership?.role || clerkUser?.publicMetadata?.role || "org:member";
-  const isAdmin = roleKey === "org:admin";
-  const roleName = isAdmin ? "Admin" : "Employee";
+  const publicRole = String(authUser?.role || "").toLowerCase();
+  const employeeRole = String(employee?.role || "").toLowerCase();
+  const orgRole = String(membership?.role || "").toLowerCase();
+
+  const isAdmin =
+    pathname?.startsWith("/admin") ||
+    orgRole === "org:admin" ||
+    orgRole.includes("admin") ||
+    employeeRole === "org:admin" ||
+    employeeRole === "admin" ||
+    employeeRole === "super_admin" ||
+    employeeRole === "hr_admin" ||
+    publicRole === "admin" ||
+    publicRole === "org:admin" ||
+    publicRole.includes("admin");
+
+  const roleName = isAdmin
+    ? "Admin"
+    : employee?.isTeamLead || employeeRole === "team_lead"
+    ? "Team Lead"
+    : "Employee";
 
   return (
     <SidebarMenu className="group-data-[collapsible=icon]:items-center">
@@ -109,6 +128,20 @@ export function NavUser({ user: propUser }) {
             <DropdownMenuSeparator className="my-1 bg-border/40" />
 
             <DropdownMenuGroup className="space-y-0.5">
+              {isAdmin && (
+                <DropdownMenuItem
+                  onClick={() => {
+                    router.push("/admin/settings");
+                  }}
+                  className="cursor-pointer rounded-lg px-2.5 py-2 text-xs font-medium text-foreground hover:bg-muted/80 focus:bg-muted/80 transition-all"
+                >
+                  <div className="flex w-full items-center gap-2.5">
+                    <SettingsIcon className="size-4 text-muted-foreground" />
+                    <span>Company Settings</span>
+                  </div>
+                </DropdownMenuItem>
+              )}
+
               <DropdownMenuItem
                 onClick={() => {
                   router.push("/employee/profile");

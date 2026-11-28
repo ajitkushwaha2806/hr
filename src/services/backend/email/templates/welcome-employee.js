@@ -9,7 +9,7 @@ export const welcomeEmployeeTemplate = {
   description: "Sent to newly onboarded employees with their profile details and access link",
 
   subject: (data) =>
-    `Welcome to the Team, ${data.name || "Colleague"}! 🎉 Your TrueHR Account Details`,
+    `Welcome to the Team, ${data.name || "Colleague"}! 🎉 Your HrBook.in Account Details`,
 
   html: (data) => {
     const {
@@ -27,7 +27,7 @@ export const welcomeEmployeeTemplate = {
         Hello <strong>${escapeHtml(name)}</strong>,
       </p>
       <p style="margin: 0 0 20px 0; color: #475569;">
-        We are thrilled to welcome you to our organization! Your employee profile has been created and your TrueHR workplace portal is now ready for you.
+        We are thrilled to welcome you to our organization! Your employee profile has been created and your HrBook.in workplace portal is now ready for you.
       </p>
 
       <!-- Account Info Card -->
@@ -76,7 +76,7 @@ export const welcomeEmployeeTemplate = {
         What you should do next:
       </h4>
       <ul style="margin: 0 0 24px 0; padding-left: 20px; color: #475569; line-height: 1.6;">
-        <li>Log in to your TrueHR Employee Portal.</li>
+        <li>Log in to your HrBook.in Employee Portal.</li>
         <li>Review and verify your personal and bank account details.</li>
         <li>Complete biometric face enrollment for seamless attendance check-in.</li>
         <li>Review your attendance calendar and monthly leave balance.</li>
@@ -87,7 +87,7 @@ export const welcomeEmployeeTemplate = {
         <tr>
           <td align="center" style="border-radius: 10px; background-color: #ef4444;">
             <a href="${escapeHtml(loginUrl)}" target="_blank" style="display: inline-block; padding: 14px 30px; font-size: 15px; font-weight: 700; color: #ffffff; text-decoration: none; border-radius: 10px; letter-spacing: 0.2px;">
-              Access TrueHR Portal →
+              Access HrBook.in Portal →
             </a>
           </td>
         </tr>
@@ -96,14 +96,14 @@ export const welcomeEmployeeTemplate = {
 
     return baseEmailLayout({
       title: "Welcome to the Team!",
-      preheader: `Welcome to the team! Your TrueHR portal account for ${name} is ready.`,
+      preheader: `Welcome to the team! Your HrBook.in portal account for ${name} is ready.`,
       contentHtml,
     });
   },
 
   text: (data) =>
     `Welcome to the Team, ${data.name || "Colleague"}!\n\n` +
-    `Your TrueHR employee account has been set up.\n` +
+    `Your HrBook.in employee account has been set up.\n` +
     `Employee ID: ${data.employeeId || "N/A"}\n` +
     `Department: ${data.department || "General"}\n` +
     `Designation: ${data.designation || "N/A"}\n` +

@@ -35,6 +35,29 @@ const userSchema = new Schema(
       default: "",
     },
 
+    passwordHash: {
+      type: String,
+      default: null,
+      select: false,
+    },
+
+    googleId: {
+      type: String,
+      default: null,
+      sparse: true,
+      index: true,
+    },
+
+    emailVerified: {
+      type: Boolean,
+      default: false,
+    },
+
+    authProviders: {
+      type: [String],
+      default: [],
+    },
+
     role: {
       type: String,
       enum: [
@@ -44,11 +67,41 @@ const userSchema = new Schema(
         "FINANCE_MANAGER",
         "TEAM_LEAD",
         "EMPLOYEE",
+        "ADMIN",
         "org:admin",
         "org:member",
       ],
-      default: "org:member",
+      default: "EMPLOYEE",
       index: true,
+    },
+
+    organizationId: {
+      type: String,
+      default: null,
+      index: true,
+    },
+
+    memberships: {
+      type: [
+        {
+          organizationId: { type: String, required: true },
+          role: {
+            type: String,
+            enum: ["org:admin", "org:member"],
+            default: "org:member",
+          },
+          employeeProfile: {
+            type: Types.ObjectId,
+            ref: "Employee",
+            default: null,
+          },
+          joinedAt: {
+            type: Date,
+            default: Date.now,
+          },
+        },
+      ],
+      default: [],
     },
 
     status: {
@@ -66,6 +119,11 @@ const userSchema = new Schema(
     employeeProfile: {
       type: Types.ObjectId,
       ref: "Employee",
+      default: null,
+    },
+
+    lastLoginAt: {
+      type: Date,
       default: null,
     },
   },

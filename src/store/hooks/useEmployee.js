@@ -23,6 +23,9 @@ export function useEmployees({ status = "all", department = "all", search = "", 
         limit,
       }),
     select: (res) => res?.data || res || {},
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
   });
 
   const employees = data?.employees || [];
@@ -100,6 +103,10 @@ export function useEmployeeProfile() {
     queryKey,
     queryFn: () => EmployeeService.getProfile(),
     select: (res) => res?.data || res || {},
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnMount: false,
   });
 
   const employee = data?.employee || null;

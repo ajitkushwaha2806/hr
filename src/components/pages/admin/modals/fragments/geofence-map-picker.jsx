@@ -1,12 +1,10 @@
 "use client";
 import { useEffect, useRef, useState, useCallback } from "react";
 import {
-  Search,
   Layers,
   Maximize2,
   Check,
   ClipboardPaste,
-  Loader2,
   AlertCircle,
 } from "lucide-react";
 
@@ -68,8 +66,6 @@ export default function GeofenceMapPicker({
 
   const [mapError, setMapError] = useState(null);
   const [layerType, setLayerType] = useState("street"); // "street" | "satellite"
-  const [searchQuery, setSearchQuery] = useState("");
-  const [isSearching, setIsSearching] = useState(false);
   const [smartPasteInput, setSmartPasteInput] = useState("");
   const [pasteFeedback, setPasteFeedback] = useState(null);
 
@@ -261,56 +257,6 @@ export default function GeofenceMapPicker({
     });
   }, []);
 
-  // Search Address / Place using OpenStreetMap Nominatim
-  const handleSearchAddress = async (e) => {
-    e?.preventDefault();
-    if (!searchQuery.trim()) return;
-
-    setIsSearching(true);
-    setPasteFeedback(null);
-    try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-          searchQuery.trim()
-        )}&limit=1`,
-        { headers: { "Accept-Language": "en" } }
-      );
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        const found = data[0];
-        const newLat = Number(parseFloat(found.lat).toFixed(7));
-        const newLng = Number(parseFloat(found.lon).toFixed(7));
-
-        if (mapInstanceRef.current && markerRef.current && circleRef.current) {
-          markerRef.current.setLatLng([newLat, newLng]);
-          circleRef.current.setLatLng([newLat, newLng]);
-          mapInstanceRef.current.setView([newLat, newLng], 18);
-        }
-
-        if (onChangeLocation) {
-          onChangeLocation({ latitude: newLat, longitude: newLng });
-        }
-        setPasteFeedback({
-          success: true,
-          message: `Found: ${found.display_name.split(",")[0]}`,
-        });
-      } else {
-        setPasteFeedback({
-          success: false,
-          message: "Address not found. Try a nearby landmark or paste Google Maps link.",
-        });
-      }
-    } catch (err) {
-      console.warn("Search error:", err);
-      setPasteFeedback({
-        success: false,
-        message: "Search timed out. Please enter coordinates or paste Google Maps link.",
-      });
-    } finally {
-      setIsSearching(false);
-    }
-  };
-
   // Smart Coordinate / Google Maps Link Parser
   const handleSmartPaste = (rawInput) => {
     const text = (rawInput || smartPasteInput).trim();
@@ -365,35 +311,8 @@ export default function GeofenceMapPicker({
 
   return (
     <div className="space-y-2.5">
-      {/* Quick Search & Smart Paste Header */}
+      {/* Smart Paste Header */}
       <div className="space-y-1.5">
-        <div className="flex gap-1.5">
-          <div className="relative flex-1 min-w-0">
-            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleSearchAddress();
-                }
-              }}
-              placeholder="Search office building, landmark or address..."
-              className="w-full pl-8 pr-2.5 py-1.5 text-[11px] rounded-lg border border-border bg-background focus:outline-none focus:ring-1 focus:ring-primary shadow-2xs"
-            />
-          </div>
-          <button
-            type="button"
-            onClick={handleSearchAddress}
-            disabled={isSearching || !searchQuery.trim()}
-            className="px-2.5 py-1.5 rounded-lg bg-primary text-white text-[11px] font-semibold flex items-center gap-1 hover:bg-primary/90 transition-colors disabled:opacity-40 cursor-pointer shadow-2xs shrink-0"
-          >
-            {isSearching ? <Loader2 className="size-3 animate-spin" /> : "Search"}
-          </button>
-        </div>
-
         {/* Smart Paste for Google Maps coordinates */}
         <div className="flex gap-1.5">
           <div className="relative flex-1 min-w-0">
@@ -493,10 +412,6 @@ export default function GeofenceMapPicker({
           </span>
         </div>
       </div>
-
-      <p className="text-[10.5px] text-muted-foreground leading-relaxed">
-        👆 <strong>Drag the orange marker</strong> or <strong>click directly on your office building</strong> to set the center point. The dashed orange circle shows the exact boundary where employees are permitted to check in.
-      </p>
     </div>
   );
 }

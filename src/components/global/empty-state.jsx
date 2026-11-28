@@ -16,29 +16,29 @@ export default function EmptyState({
     <div
       className={cn(
         "flex flex-col items-center justify-center text-center",
-        bordered && "border rounded-lg p-8 border-dashed",
-        size === "sm" && "p-4",
-        size === "default" && "p-8",
-        size === "lg" && "p-12",
+        bordered && "border rounded-md border-dashed border-border/70 bg-muted/20",
+        size === "sm" && "py-6 px-4",
+        size === "default" && "py-8 px-4 sm:py-10 sm:px-6",
+        size === "lg" && "py-12 px-6",
         className
       )}
     >
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted/50 mb-4">
+      <div className="flex size-11 items-center justify-center rounded-md bg-primary/8 border border-primary/15 text-primary/80 mb-3 shadow-2xs">
         {React.isValidElement(Icon) ? (
           React.cloneElement(Icon, {
-            className: cn("h-6 w-6 text-muted-foreground", Icon.props.className)
+            className: cn("size-5 text-primary/80", Icon.props.className)
           })
         ) : (
-          <Icon className="h-6 w-6 text-muted-foreground" />
+          <Icon className="size-5 text-primary/80" />
         )}
       </div>
-      <h3 className="text-lg font-semibold">{title}</h3>
+      <h3 className="text-sm sm:text-base font-semibold text-foreground tracking-tight">{title}</h3>
       {description && (
-        <p className="text-sm text-muted-foreground mt-2 max-w-sm">
+        <p className="text-xs text-muted-foreground mt-1 max-w-xs sm:max-w-sm leading-relaxed">
           {description}
         </p>
       )}
-      {action && <div className="mt-6">{action}</div>}
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }

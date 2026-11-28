@@ -1,121 +1,152 @@
-import { auth, currentUser } from "@clerk/nextjs/server";
 import { UnauthorizedError } from "@/lib/api/response-handler";
+import { getCurrentDbUser } from "@/lib/auth/session";
 import dbConnect from "@/lib/db";
 import Employee from "@/models/Employee";
 import User from "@/models/User";
 
-export async function getAuthContext({ requireOrg = false } = {}) {
-  const session = await auth();
+export async function getAuthContext() {
+  const dbUser = await getCurrentDbUser();
 
-  if (!session?.userId) {
+  if (!dbUser) {
     throw new UnauthorizedError("Authentication required. Please sign in.");
   }
 
-  if (requireOrg && !session.orgId) {
-    throw new UnauthorizedError("Active organization required. Please select or create an organization.");
+  await dbConnect();
+  let orgId = dbUser.organizationId || null;
+  let orgRole = dbUser.role || "org:member";
+
+  if (orgId && Array.isArray(dbUser.memberships) && dbUser.memberships.length > 0) {
+    const activeMembership = dbUser.memberships.find((m) => m.organizationId === orgId);
+    if (activeMembership?.role) {
+      orgRole = activeMembership.role;
+    }
+  }
+
+  if (!orgId) {
+    const emp = await Employee.findOne({
+      $or: [
+        ...(dbUser.employeeProfile ? [{ _id: dbUser.employeeProfile }] : []),
+        { clerkId: dbUser.id },
+        ...(dbUser.email ? [{ email: dbUser.email.toLowerCase() }] : []),
+      ],
+    })
+      .select("organizationId role")
+      .lean();
+
+    if (emp?.organizationId) {
+      orgId = emp.organizationId;
+      orgRole = emp.role || orgRole;
+    }
   }
 
   return {
-    userId: session.userId,
-    orgId: session.orgId || null,
-    orgRole: session.orgRole || "org:member",
-    session,
+    userId: dbUser.id,
+    dbUserId: dbUser.dbUserId,
+    orgId,
+    orgRole,
+    user: dbUser,
   };
 }
 
 export async function getAuthUser() {
-  return await currentUser();
+  const dbUser = await getCurrentDbUser().catch(() => null);
+  if (!dbUser) return null;
+
+  return {
+    id: dbUser.id,
+    dbUserId: dbUser.dbUserId,
+    primaryEmailAddress: dbUser.email ? { emailAddress: dbUser.email } : null,
+    emailAddresses: dbUser.email ? [{ emailAddress: dbUser.email }] : [],
+    phoneNumbers: dbUser.phone ? [{ phoneNumber: dbUser.phone }] : [],
+    firstName: dbUser.firstName || "",
+    lastName: dbUser.lastName || "",
+    username: dbUser.name || "",
+    imageUrl: dbUser.avatar || "",
+    publicMetadata: { role: dbUser.role },
+  };
 }
 
-/**
- * Resolves role & scoping context for the authenticated caller.
- * Distinguishes between full organization Admins and scoped Team Leads.
- */
-export async function getUserRoleContext(clerkUser = null, orgId = null, orgRole = "org:member") {
-  const user = clerkUser || (await getAuthUser().catch(() => null));
-  if (!user?.id) {
-    return {
-      isAdmin: false,
-      isTeamLead: false,
-      employee: null,
-      managedEmployeeIds: [],
-    };
-  }
+export async function getUserRoleContext(authUser = null, orgId = null, orgRole = "org:member") {
+  let userId = authUser?.id;
+  let userEmail = (
+    authUser?.primaryEmailAddress?.emailAddress ||
+    authUser?.emailAddresses?.[0]?.emailAddress ||
+    ""
+  )
+    .toLowerCase()
+    .trim();
+  let effectiveOrgRole = orgRole;
+  let publicRole = String(authUser?.publicMetadata?.role || "").toUpperCase();
 
   await dbConnect();
 
-  const userEmail = (
-    user.primaryEmailAddress?.emailAddress ||
-    user.emailAddresses?.[0]?.emailAddress ||
-    ""
-  ).toLowerCase().trim();
-
-  // 1. Locate Employee record for this user
-  const empQuery = {
-    $or: [{ clerkId: user.id }, ...(userEmail ? [{ email: userEmail }] : [])],
-  };
-  if (orgId) {
-    empQuery.organizationId = { $in: [orgId, "default_org", null] };
-  }
-  const employee = await Employee.findOne(empQuery).lean();
-
-  // 2. Locate DB User record
-  const dbUser = await User.findOne({
-    $or: [{ clerkId: user.id }, ...(userEmail ? [{ email: userEmail }] : [])],
-  }).lean();
-
-  // 3. Determine if caller is a full Admin
-  const adminRoles = ["SUPER_ADMIN", "HR_ADMIN", "HR_MANAGER", "org:admin"];
-  const isAdmin =
-    orgRole === "org:admin" ||
-    adminRoles.includes(dbUser?.role) ||
-    adminRoles.includes(employee?.role);
-
-  if (isAdmin) {
-    return {
-      isAdmin: true,
-      isTeamLead: false,
-      employee,
-      managedEmployeeIds: null, // null = unrestricted access across all organization members
-    };
+  if (!userId) {
+    const current = await getCurrentDbUser().catch(() => null);
+    if (current) {
+      userId = current.id;
+      userEmail = current.email || userEmail;
+      const activeMem =
+        Array.isArray(current.memberships) && orgId
+          ? current.memberships.find((m) => m.organizationId === orgId)
+          : null;
+      effectiveOrgRole =
+        activeMem?.role ||
+        (orgRole && orgRole !== "org:member" ? orgRole : current.role) ||
+        effectiveOrgRole;
+      publicRole = String(activeMem?.role || current.role || "").toUpperCase();
+    }
   }
 
-  // 4. Determine if caller is a Team Lead
-  const isTeamLead =
-    Boolean(employee?.isTeamLead) ||
-    employee?.role === "TEAM_LEAD" ||
-    dbUser?.role === "TEAM_LEAD";
-
-  if (isTeamLead && employee?._id) {
-    // Find all team members reporting to this Team Lead (supports both teamLeads array & legacy teamLead)
-    const directReports = await Employee.find({
+  let dbUser = null;
+  if (userId || userEmail) {
+    dbUser = await User.findOne({
       $or: [
-        { teamLeads: employee._id },
-        { teamLead: employee._id },
+        ...(userId ? [{ clerkId: userId }] : []),
+        ...(userEmail ? [{ email: userEmail }] : []),
       ],
     })
-      .select("_id")
+      .select("role organizationId")
       .lean();
-
-    const managedEmployeeIds = [
-      employee._id,
-      ...directReports.map((r) => r._id),
-    ];
-
-    return {
-      isAdmin: false,
-      isTeamLead: true,
-      employee,
-      managedEmployeeIds,
-    };
   }
 
+  const effectiveRoleStr = String(effectiveOrgRole || "").toUpperCase();
+  const dbUserRole = String(dbUser?.role || "").toUpperCase();
+
+  let employee = null;
+  if (userId || userEmail) {
+    const query = {
+      $or: [
+        ...(userId ? [{ clerkId: userId }] : []),
+        ...(userEmail ? [{ email: { $regex: new RegExp(`^${userEmail}$`, "i") } }] : []),
+      ],
+    };
+    if (orgId) {
+      employee = await Employee.findOne({ organizationId: orgId, ...query }).lean();
+    }
+    if (!employee) {
+      employee = await Employee.findOne(query).lean();
+    }
+  }
+
+  const empRole = String(employee?.role || "").toUpperCase();
+
+  const isAdmin =
+    effectiveRoleStr === "ORG:ADMIN" ||
+    effectiveRoleStr.includes("ADMIN") ||
+    publicRole.includes("ADMIN") ||
+    dbUserRole === "ORG:ADMIN" ||
+    dbUserRole.includes("ADMIN") ||
+    empRole === "ORG:ADMIN" ||
+    empRole.includes("ADMIN");
+
+  const isTeamLead = Boolean(!isAdmin && (employee?.isTeamLead || empRole === "TEAM_LEAD"));
+
   return {
-    isAdmin: false,
-    isTeamLead: false,
+    isAdmin,
+    isTeamLead,
     employee,
-    managedEmployeeIds: employee?._id ? [employee._id] : [],
+    employeeId: employee?._id ? String(employee._id) : null,
+    userId,
+    userEmail,
   };
 }
-
-export default getAuthContext;

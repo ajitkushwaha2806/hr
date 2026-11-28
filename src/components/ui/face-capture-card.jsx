@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Camera, RefreshCw, CheckCircle2, AlertCircle } from "lucide-react";
+import { Camera, RefreshCw, AlertCircle } from "lucide-react";
 import axios from "axios";
 import { cn } from "@/lib/utils";
 
@@ -9,7 +9,7 @@ export default function FaceCaptureCard({
   error,
   allowRetake = true,
   label = "Biometric Face Registration",
-  description = "Take a clear live selfie facing the camera in good lighting. This photo is used to verify your daily attendance.",
+  description = "Take a clear live selfie for attendance verification.",
   hideHeader = false,
   className = "",
   autoStart = false,
@@ -172,43 +172,34 @@ export default function FaceCaptureCard({
   };
 
   return (
-    <div className={cn("rounded-xl border border-border/70 bg-card p-4 sm:p-6 shadow-xs space-y-4", className)}>
+    <div className={cn("rounded-md border border-border/70 bg-card p-3.5 sm:p-5 shadow-xs space-y-3", className)}>
       {/* Header Info */}
       {!hideHeader && (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="font-semibold text-sm sm:text-base text-foreground tracking-tight">{label}</h3>
-            </div>
-            <p className="text-xs text-muted-foreground mt-1 max-w-xl leading-relaxed">{description}</p>
-          </div>
-
-          {value && !isCameraActive && (
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 shrink-0 whitespace-nowrap self-start sm:self-auto">
-              <CheckCircle2 className="size-3.5 text-emerald-500 shrink-0" />
-              Face Registered
-            </div>
+        <div>
+          <h3 className="font-semibold text-sm text-foreground tracking-tight">{label}</h3>
+          {description && (
+            <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{description}</p>
           )}
         </div>
       )}
 
       {/* Errors */}
       {cameraError && (
-        <div className="flex items-start gap-2.5 p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-xs text-rose-700 dark:text-rose-300">
+        <div className="flex items-start gap-2.5 p-3 rounded-md bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-xs text-rose-700 dark:text-rose-300">
           <AlertCircle className="size-4 shrink-0 mt-0.5 text-rose-500" />
           <p className="leading-relaxed">{cameraError}</p>
         </div>
       )}
 
       {error && !cameraError && (
-        <div className="flex items-start gap-2.5 p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-xs text-rose-700 dark:text-rose-300">
+        <div className="flex items-start gap-2.5 p-3 rounded-md bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-xs text-rose-700 dark:text-rose-300">
           <AlertCircle className="size-4 shrink-0 mt-0.5 text-rose-500" />
           <p className="leading-relaxed">{error}</p>
         </div>
       )}
 
       {/* Viewfinder Card */}
-      <div className="relative mx-auto w-full max-w-md aspect-[4/3] rounded-2xl overflow-hidden bg-zinc-950 border border-border/80 shadow-inner flex items-center justify-center">
+      <div className="relative mx-auto w-full max-w-md aspect-[4/3] rounded-md overflow-hidden bg-zinc-950 border border-border/80 shadow-inner flex items-center justify-center">
         {/* Permanently mounted video element */}
         <video
           ref={(el) => {
@@ -240,7 +231,7 @@ export default function FaceCaptureCard({
             <button
               type="button"
               onClick={handleCancel}
-              className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md text-white text-xs font-medium border border-white/20 transition-all shadow-sm"
+              className="absolute top-3 right-3 px-2.5 py-1 rounded-md bg-black/60 hover:bg-black/80 backdrop-blur-md text-white text-xs font-medium border border-white/20 transition-all shadow-sm cursor-pointer"
             >
               Cancel
             </button>
@@ -251,7 +242,7 @@ export default function FaceCaptureCard({
                 type="button"
                 onClick={handleCapture}
                 disabled={isUploading}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-emerald-500/30 active:scale-95 transition-all whitespace-nowrap disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-emerald-500/30 active:scale-95 transition-all whitespace-nowrap disabled:opacity-50 cursor-pointer"
               >
                 <Camera className="size-4" />
                 Capture Selfie
@@ -268,48 +259,35 @@ export default function FaceCaptureCard({
               alt="Registered Biometric Face"
               className="w-full h-full object-cover"
             />
-            {/* Top pill badge */}
-            <div className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md border border-white/15 text-[11px] font-medium text-white shadow-sm">
-              <span className="size-2 rounded-full bg-emerald-400 animate-pulse" />
-              Live Reference Active
-            </div>
-
-            {/* Sleek bottom overlay bar */}
-            <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-3 sm:p-4 flex items-center justify-between gap-2">
-              <span className="text-[11px] text-zinc-300 font-medium hidden sm:inline-block truncate">
-                Verified for Biometric Check-in
-              </span>
-              {allowRetake && (
+            {allowRetake && (
+              <div className="absolute bottom-3 right-3">
                 <button
                   type="button"
                   onClick={startCamera}
                   disabled={isUploading}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/95 hover:bg-white text-zinc-900 font-semibold text-xs shadow-md active:scale-95 transition-all whitespace-nowrap ml-auto"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/95 hover:bg-white text-zinc-900 font-semibold text-xs shadow-md active:scale-95 transition-all whitespace-nowrap cursor-pointer"
                 >
                   <RefreshCw className="size-3 text-zinc-800" />
-                  <span>Retake Photo</span>
+                  <span>Retake</span>
                 </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         )}
 
         {!isCameraActive && !value && (
           <div className="text-center p-6 space-y-3">
-            <div className="size-14 rounded-2xl bg-zinc-800/80 border border-zinc-700/60 mx-auto flex items-center justify-center text-primary shadow-inner">
-              <Camera className="size-7" />
-            </div>
-            <div className="space-y-1">
-              <p className="text-sm font-semibold text-zinc-200">No Face Photo Enrolled</p>
+            <div className="size-12 rounded-md bg-zinc-800/80 border border-zinc-700/60 mx-auto flex items-center justify-center text-primary">
+              <Camera className="size-6" />
             </div>
             <button
               type="button"
               onClick={startCamera}
               disabled={isUploading}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-white font-semibold text-xs shadow-md shadow-primary/25 active:scale-95 transition-all whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-primary hover:bg-primary/90 text-white font-semibold text-xs shadow-md shadow-primary/25 active:scale-95 transition-all whitespace-nowrap cursor-pointer"
             >
               <Camera className="size-4" />
-              Open Camera & Take Selfie
+              Take Selfie
             </button>
           </div>
         )}

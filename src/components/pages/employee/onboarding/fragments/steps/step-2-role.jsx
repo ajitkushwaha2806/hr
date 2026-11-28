@@ -85,8 +85,8 @@ export default function Step2Role({ formData, handleChange, errors = {} }) {
   };
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
+    <div className="space-y-4 sm:space-y-5 pt-1">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
         <FloatingSelect
           label="Department *"
           icon={Building2}
@@ -126,7 +126,7 @@ export default function Step2Role({ formData, handleChange, errors = {} }) {
         </FloatingSelect>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
         <FloatingSelect
           label="Employment Type"
           icon={Clock}

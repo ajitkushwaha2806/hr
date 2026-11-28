@@ -3,14 +3,14 @@ import Link from "next/link";
 import Image from "next/image";
 import { NavUser } from "./nav-user";
 import { NavMain } from "./nav-main";
-import { useUser } from "@clerk/nextjs";
+import { useAuthUser } from "@/provider/auth";
 import { usePathname } from "next/navigation";
 import { useEmployeeProfile } from "@/store/hooks/useEmployee";
 import { ADMIN_SIDEBAR_CONFIG, EMPLOYEE_SIDEBAR_CONFIG } from "@/constants/sidebar";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarRail, SidebarSeparator } from "@/components/ui/sidebar";
 
 export function AppSidebar(props) {
-  const { user, isLoaded } = useUser();
+  const { user, isLoaded } = useAuthUser();
   const pathname = usePathname();
   const { employee } = useEmployeeProfile();
 
@@ -36,35 +36,41 @@ export function AppSidebar(props) {
 
   return (
     <Sidebar collapsible="icon" {...props} className="bg-sidebar border-r border-border/40">
-      <SidebarHeader className="p-2.5 pb-2 group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:items-center">
+      <SidebarHeader className="p-0 group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:items-center">
         <Link
           href="/"
-          className="flex items-center gap-3 p-1.5 rounded-lg hover:bg-sidebar-accent/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary group/logo"
+          className="block w-full rounded-none overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-primary group/logo"
         >
-          {/* Logo with the exact same height and width and rounded-md */}
-          <div className="size-10 rounded-md overflow-hidden shrink-0 shadow-2xs border border-primary/20 bg-primary flex items-center justify-center group-hover/logo:scale-105 transition-transform">
-            <Image
-              src="/assets/icons/logo.png"
-              alt="trueHR"
-              width={40}
-              height={40}
-              className="size-full object-cover rounded-md"
-              priority
-            />
+          {/* Wide Banner Logo (Expanded Sidebar) */}
+          <div className="w-full h-[72px] px-6 py-4 rounded-none overflow-hidden bg-primary flex items-center justify-center group-data-[collapsible=icon]:hidden">
+            <div className="relative w-full h-full">
+              <Image
+                src="/assets/icons/hrbook-sidebar-banner.png?v=2"
+                alt="HrBook.in - Attendance. Payroll. HR."
+                fill
+                className="object-contain object-center group-hover/logo:scale-[1.02] transition-transform"
+                priority
+                unoptimized
+              />
+            </div>
           </div>
 
-          <div className="flex flex-col min-w-0 group-data-[collapsible=icon]:hidden">
-            <span className="font-bold text-base tracking-tight text-foreground leading-none flex items-center">
-              true<span className="text-primary">HR</span>
-            </span>
-            <span className="text-[10px] text-muted-foreground truncate leading-tight mt-1 font-medium">
-              Track Attendance. Track Employees.
-            </span>
+          {/* Square Icon (Collapsed Sidebar) */}
+          <div className="hidden group-data-[collapsible=icon]:flex size-9 p-1 rounded-none overflow-hidden bg-primary items-center justify-center mx-auto">
+            <Image
+              src="/assets/icons/hrbook-logo.png?v=4"
+              alt="HrBook.in"
+              width={36}
+              height={36}
+              className="size-full object-contain"
+              priority
+              unoptimized
+            />
           </div>
         </Link>
       </SidebarHeader>
 
-      <SidebarSeparator className="mx-3 my-1 bg-border/40 group-data-[collapsible=icon]:mx-1" />
+      <SidebarSeparator className="mx-0 my-0 bg-border/40 group-data-[collapsible=icon]:mx-1" />
 
       <SidebarContent className="px-1.5 py-1 group-data-[collapsible=icon]:px-0">
         <NavMain

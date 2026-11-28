@@ -1,12 +1,12 @@
 import { getAppBaseUrl } from "../transporter.js";
 
 export function baseEmailLayout({
-  title = "Notification from TrueHR",
+  title = "Notification from HrBook.in",
   preheader = "",
   contentHtml = "",
-  companyName = "TrueHR Management",
+  companyName = "HrBook.in",
   companyWebsite = getAppBaseUrl(),
-  supportEmail = process.env.SUPPORT_EMAIL || "truehr.payroll@gmail.com",
+  supportEmail = process.env.SUPPORT_EMAIL || "support@hrbook.in",
   year = new Date().getFullYear(),
 }) {
   return `<!DOCTYPE html>
@@ -41,12 +41,12 @@ export function baseEmailLayout({
           
           <!-- Header Banner -->
           <tr>
-            <td style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); padding: 32px 36px; text-align: left;">
+            <td style="background: linear-gradient(135deg, #0a1128 0%, #1e1b4b 60%, #31104b 100%); padding: 32px 36px; text-align: left;">
               <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%">
                 <tr>
                   <td>
-                    <div style="display: inline-block; background-color: #ef4444; color: #ffffff; font-weight: 800; font-size: 18px; padding: 6px 12px; border-radius: 8px; letter-spacing: -0.5px;">
-                      TrueHR
+                    <div style="display: inline-block; background-color: #ec694b; color: #ffffff; font-weight: 800; font-size: 18px; padding: 6px 14px; border-radius: 8px; letter-spacing: -0.5px;">
+                      HrBook.in
                     </div>
                   </td>
                   <td align="right">

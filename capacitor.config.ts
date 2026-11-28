@@ -1,19 +1,19 @@
 import { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.truehr.hrms',
-  appName: 'trueHR',
+  appId: 'in.hrbook.app',
+  appName: 'HrBook',
   webDir: 'public',
   server: {
-    url: 'https://truehr.magicscale.in',
+    url: 'https://hrbook.in',
     errorPath: 'offline.html',
     cleartext: true,
     allowNavigation: [
-      'truehr.magicscale.in',
+      'hrbook.in',
+      '*.hrbook.in',
       '*.magicscale.in',
       '*.vercel.app',
-      '*.truehr.app',
-      '*.clerk.accounts.dev',
+            '*.clerk.accounts.dev',
       'accounts.google.com',
       '*'
     ]
@@ -22,7 +22,7 @@ const config: CapacitorConfig = {
     SplashScreen: {
       launchShowDuration: 0,
       launchAutoHide: true,
-      backgroundColor: "#db543e",
+      backgroundColor: "#ec694b",
       androidSplashResourceName: "splash",
       androidScaleType: "CENTER_CROP",
       showSpinner: false,

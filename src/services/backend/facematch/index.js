@@ -57,13 +57,21 @@ export class FaceMatchService {
           Attributes: ["ALL"],
         });
         const selfieDetectRes = await rekognition.send(detectSelfieCmd);
-        const selfieFace = selfieDetectRes.FaceDetails?.[0];
+        const detectedFaces = selfieDetectRes.FaceDetails || [];
 
-        if (!selfieFace) {
+        if (detectedFaces.length === 0) {
           return {
             matched: false,
             confidence: 0,
             error: "No clear human face detected in camera snapshot. Please face the camera directly in good lighting.",
+          };
+        }
+
+        if (detectedFaces.length > 1) {
+          return {
+            matched: false,
+            confidence: 0,
+            error: "Multiple people detected in the camera frame. Please ensure only you are visible in the frame and try again.",
           };
         }
       } catch (detectErr) {

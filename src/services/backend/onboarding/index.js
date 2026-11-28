@@ -7,7 +7,7 @@ import { BadRequestError, UnauthorizedError } from "@/lib/api/response-handler";
 import { uploadToS3 } from "@/lib/services/s3";
 
 export class OnboardingService {
-  static async getStatus(clerkUser, { orgId = null, orgRole = "org:member" } = {}) {
+  static async getStatus(clerkUser, { orgRole = "org:member" } = {}) {
     if (!clerkUser?.id) {
       throw new UnauthorizedError("User is not authenticated");
     }
@@ -34,11 +34,6 @@ export class OnboardingService {
       $or: [{ clerkId: clerkUser.id }, ...(email ? [{ email }] : [])],
     });
 
-    const isRoleAdmin =
-      orgRole === "org:admin" ||
-      orgRole?.toLowerCase()?.includes("admin") ||
-      false;
-
     if (!user) {
       user = await User.create({
         clerkId: clerkUser.id,
@@ -47,7 +42,7 @@ export class OnboardingService {
         phone,
         avatar,
         role: orgRole || "org:member",
-        isOnboarded: Boolean(isRoleAdmin),
+        isOnboarded: false,
       });
     } else {
       let needsSave = false;
@@ -71,54 +66,70 @@ export class OnboardingService {
         user.avatar = avatar;
         needsSave = true;
       }
-      if (orgRole && user.role !== orgRole) {
-        user.role = orgRole;
-        needsSave = true;
-      }
-      const isUserAdmin =
-        orgRole === "org:admin" ||
-        orgRole?.toLowerCase()?.includes("admin") ||
-        user.role === "org:admin" ||
-        user.role === "SUPER_ADMIN" ||
-        user.role === "HR_ADMIN" ||
-        user.role?.toLowerCase()?.includes("admin");
-
-      if (isUserAdmin && !user.isOnboarded) {
-        user.isOnboarded = true;
+      if (!user.role) {
+        user.role = orgRole || "org:member";
         needsSave = true;
       }
       if (needsSave) await user.save();
     }
 
-    const isFinalAdmin =
-      orgRole === "org:admin" ||
-      orgRole?.toLowerCase()?.includes("admin") ||
-      user.role === "org:admin" ||
-      user.role === "SUPER_ADMIN" ||
-      user.role === "HR_ADMIN" ||
-      user.role?.toLowerCase()?.includes("admin");
+    const { syncUserMemberships } = await import("@/lib/auth/membership");
+    await syncUserMemberships(user);
 
-    if (!user.isOnboarded && !isFinalAdmin) {
-      const empExists = await Employee.exists({
+    const activeMembership = (user.memberships || []).find(
+      (m) => m.organizationId === user.organizationId
+    );
+    const effectiveRole = activeMembership?.role || user.role || orgRole || "org:member";
+    const hasOrganization = Boolean(user.organizationId);
+
+    const isFinalAdmin =
+      hasOrganization &&
+      (effectiveRole === "org:admin" ||
+        effectiveRole?.toLowerCase()?.includes("admin") ||
+        effectiveRole === "SUPER_ADMIN" ||
+        effectiveRole === "HR_ADMIN");
+
+    let empMatch = null;
+    if (hasOrganization && !isFinalAdmin) {
+      empMatch = await Employee.findOne({
+        organizationId: user.organizationId,
         $or: [
           ...(user.employeeProfile ? [{ _id: user.employeeProfile }] : []),
           { clerkId: clerkUser.id },
-          ...(email ? [{ email: { $regex: new RegExp(`^${email}$`, "i") }, ...(orgId ? { organizationId: orgId } : {}) }] : []),
+          ...(email ? [{ email: { $regex: new RegExp(`^${email}$`, "i") } }] : []),
         ],
-      });
-      if (empExists) {
-        user.isOnboarded = true;
-        user.employeeProfile = empExists._id;
+      })
+        .select("_id organizationId clerkId")
+        .lean();
+
+      const hasProfile = Boolean(empMatch);
+      if (
+        user.isOnboarded !== hasProfile ||
+        String(user.employeeProfile || "") !== String(empMatch?._id || "")
+      ) {
+        user.isOnboarded = hasProfile;
+        user.employeeProfile = empMatch?._id || null;
         await user.save();
+      }
+
+      if (empMatch && !empMatch.clerkId) {
+        await Employee.updateOne({ _id: empMatch._id }, { $set: { clerkId: clerkUser.id } });
       }
     }
 
-    const isOnboardedStatus = isFinalAdmin ? true : Boolean(user.isOnboarded);
+    const isOnboardedStatus = hasOrganization
+      ? isFinalAdmin
+        ? true
+        : Boolean(empMatch)
+      : false;
+    const needsOrganization = !hasOrganization;
 
-    const officeLocation = await OfficeLocation.findOne({
-      organizationId: orgId || "default_org",
-      isActive: true,
-    }).lean();
+    const officeLocation = hasOrganization
+      ? await OfficeLocation.findOne({
+          organizationId: user.organizationId,
+          isActive: true,
+        }).lean()
+      : null;
 
     const companyDetails = {
       name: officeLocation?.companyName || "",
@@ -127,13 +138,14 @@ export class OnboardingService {
       website: officeLocation?.companyWebsite || "",
       representative: officeLocation?.companyRepresentative || "",
       designation: officeLocation?.companyDesignation || "Authorized Signatory",
-      logo: officeLocation?.companyLogo || "/assets/icons/logo.png",
+      logo: officeLocation?.companyLogo || "/assets/icons/hrbook-logo.png?v=2",
     };
 
     return {
       user: {
         id: user._id,
         clerkId: user.clerkId,
+        organizationId: user.organizationId || null,
         name: user.name || fullName,
         firstName: firstName || (user.name ? user.name.split(" ")[0] : ""),
         lastName: lastName || (user.name ? user.name.split(" ").slice(1).join(" ") : ""),
@@ -147,6 +159,7 @@ export class OnboardingService {
       companyDetails,
       isOnboarded: isOnboardedStatus,
       isAdmin: isFinalAdmin,
+      needsOrganization,
       role: orgRole || user.role || "org:member",
     };
   }

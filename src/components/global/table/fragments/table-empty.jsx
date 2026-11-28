@@ -10,10 +10,10 @@ export function TableEmpty({
   action,
   className,
   size = "default",
-  bordered = true,
+  bordered = false,
 }) {
   return (
-    <div className={cn("p-4 sm:p-6 flex items-center justify-center w-full h-full flex-1", className)}>
+    <div className={cn("p-2 sm:p-4 flex items-center justify-center w-full h-full flex-1", className)}>
       <EmptyState
         icon={icon || Inbox}
         title={title}

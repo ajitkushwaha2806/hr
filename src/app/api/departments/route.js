@@ -1,5 +1,5 @@
 import dbConnect from "@/lib/db";
-import { auth } from "@clerk/nextjs/server";
+import { getAuthContext } from "@/lib/api/helpers/auth";
 import Department from "@/models/Department";
 import { DepartmentBackendService } from "@/services/backend/department";
 import { withErrorHandler, successResponse } from "@/lib/api/response-handler";
@@ -12,11 +12,12 @@ export const GET = withErrorHandler(async (req) => {
 
   if (!orgId) {
     try {
-      const session = await auth();
-      if (session?.orgId) {
-        orgId = session.orgId;
+      const ctx = await getAuthContext();
+      if (ctx?.orgId) {
+        orgId = ctx.orgId;
       }
     } catch {
+      // Unauthenticated request falls back to default org
     }
   }
 

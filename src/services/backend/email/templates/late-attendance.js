@@ -21,12 +21,12 @@ export const lateAttendanceTemplate = {
   subject: (data) => {
     const count = Number(data.consecutiveLateDays) || 1;
     if (count >= 3) {
-      return `Important: 3 Consecutive Days Late Attendance Recorded (${data.date || "Today"}) — TrueHR`;
+      return `Important: 3 Consecutive Days Late Attendance Recorded (${data.date || "Today"}) — HrBook.in`;
     }
     if (count === 2) {
-      return `Advisory: 2nd Consecutive Late Check-In (${data.date || "Today"}) — TrueHR`;
+      return `Advisory: 2nd Consecutive Late Check-In (${data.date || "Today"}) — HrBook.in`;
     }
-    return `Late Attendance Recorded for ${data.date || "Today"} — TrueHR`;
+    return `Late Attendance Recorded for ${data.date || "Today"} — HrBook.in`;
   },
 
   html: (data) => {
@@ -161,7 +161,7 @@ export const lateAttendanceTemplate = {
       <p style="margin: 0 0 20px 0; font-size: 13.5px; color: #475569; line-height: 1.6;">
         We understand that unexpected delays or traffic disruptions occur occasionally. 
         If you have an ongoing concern or if this punch was logged late due to official off-site work, 
-        please submit a regularisation request via your TrueHR employee portal or coordinate with HR Operations.
+        please submit a regularisation request via your HrBook.in employee portal or coordinate with HR Operations.
       </p>
 
       <!-- Action Button -->
@@ -195,7 +195,7 @@ export const lateAttendanceTemplate = {
       `Please note that as per company attendance policy, if late attendance is marked for 3 consecutive days, 1 day will be marked as absent.\n\n` +
       `* Note: This email is an informational advisory. No absence deduction has been applied at this time.\n\n` +
       `Portal: ${data.portalUrl || `${getAppBaseUrl()}/employee/dashboard`}\n\n` +
-      `Best regards,\nTrueHR People Operations`
+      `Best regards,\nHrBook.in People Operations`
     );
   },
 };

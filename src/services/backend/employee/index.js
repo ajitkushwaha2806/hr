@@ -322,6 +322,8 @@ export class EmployeeService {
 
     const newEmployee = await Employee.create({
       ...data,
+      department: data.department || "General",
+      designation: data.designation || "Team Member",
       employeeId,
       email: data.email.toLowerCase().trim(),
       isTeamLead,
@@ -351,7 +353,7 @@ export class EmployeeService {
             department: obj.department || "General",
             designation: obj.designation || "",
             email: obj.email,
-            loginUrl: `${process.env.NEXT_PUBLIC_BASE_APP || process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || "https://truehr.magicscale.in"}/sign-in`,
+            loginUrl: `${process.env.NEXT_PUBLIC_BASE_APP || process.env.NEXT_PUBLIC_APP_URL || process.env.APP_URL || "https://hrbook.in"}/sign-in`,
           },
         })
         .catch((err) => {

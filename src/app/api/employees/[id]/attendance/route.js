@@ -253,10 +253,10 @@ export const GET = withErrorHandler(async (req, { params }) => {
           absent++;
           unapprovedAbsentDays++;
           dayStatus = "ABSENT";
-          dayClassification = "DOUBLE_PAY_LOSS";
-          payLossMultiplier = 2.0;
-          isDoublePayLoss = true;
-          leaveTypeLabel = "Admin Override (Marked Absent - 2x LOP)";
+          dayClassification = "ABSENT";
+          payLossMultiplier = 1.0;
+          isDoublePayLoss = false;
+          leaveTypeLabel = "Admin Override (Marked Absent)";
         } else if (over === "CASUAL_LEAVE") {
           fullDayLeaves++;
           casualFullDays++;
@@ -305,13 +305,13 @@ export const GET = withErrorHandler(async (req, { params }) => {
             dayClassification = "HALF_DAY_PRESENT";
             isHalfDay = true;
           } else {
-            // Worked <3 hrs without approved leave: marked as Absent with Double Pay Loss!
+            // Worked <3 hrs without approved leave: marked as Absent (1x LOP)
             absent++;
             unapprovedAbsentDays++;
             dayStatus = "ABSENT";
-            dayClassification = "DOUBLE_PAY_LOSS";
-            payLossMultiplier = 2.0;
-            isDoublePayLoss = true;
+            dayClassification = "ABSENT";
+            payLossMultiplier = 1.0;
+            isDoublePayLoss = false;
           }
         } else if (isToday) {
           // Today: user has clocked in, shift is currently in progress
@@ -376,13 +376,13 @@ export const GET = withErrorHandler(async (req, { params }) => {
           dayStatus = "NOT_MARKED";
           dayClassification = "NOT_MARKED";
         } else {
-          // Absent without taking or requesting approved leave -> Double Pay Loss (2x LOP)!
+          // Absent without taking or requesting approved leave -> standard Absent (1x LOP)
           absent++;
           unapprovedAbsentDays++;
           dayStatus = "ABSENT";
-          dayClassification = "DOUBLE_PAY_LOSS";
-          payLossMultiplier = 2.0;
-          isDoublePayLoss = true;
+          dayClassification = "ABSENT";
+          payLossMultiplier = 1.0;
+          isDoublePayLoss = false;
         }
       }
     }
@@ -416,8 +416,8 @@ export const GET = withErrorHandler(async (req, { params }) => {
   // Pay loss metrics
   const casualLeaveDays = casualFullDays + casualHalfDays * 0.5;
   const approvedLopDays = lopFullDays + lopHalfDays * 0.5;
-  const doublePayLossDays = unapprovedAbsentDays;
-  const penaltyPayLossDays = unapprovedAbsentDays * 2;
+  const doublePayLossDays = 0;
+  const penaltyPayLossDays = unapprovedAbsentDays;
   const totalPayLossDays = approvedLopDays + penaltyPayLossDays;
 
   const attendancePercentage =

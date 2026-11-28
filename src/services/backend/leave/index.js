@@ -307,7 +307,7 @@ export class LeaveService {
     // Asynchronously dispatch notification to organization admins / HR & designated TL
     this.getAdminRecipients(orgId, employee)
       .then((adminEmails) => {
-        const portalUrl = `${process.env.NEXT_PUBLIC_BASE_APP || process.env.NEXT_PUBLIC_APP_URL || "https://truehr.magicscale.in"}/admin/leaves`;
+        const portalUrl = `${process.env.NEXT_PUBLIC_BASE_APP || process.env.NEXT_PUBLIC_APP_URL || "https://hrbook.in"}/admin/leaves`;
 
         return Promise.all(
           adminEmails.map((adminEmail) =>
@@ -473,7 +473,7 @@ export class LeaveService {
         }
 
         if (recipientEmail) {
-          const portalUrl = `${process.env.NEXT_PUBLIC_BASE_APP || process.env.NEXT_PUBLIC_APP_URL || "https://truehr.magicscale.in"}/employee/leaves`;
+          const portalUrl = `${process.env.NEXT_PUBLIC_BASE_APP || process.env.NEXT_PUBLIC_APP_URL || "https://hrbook.in"}/employee/leaves`;
 
           await emailService.sendTemplateEmail({
             to: recipientEmail,

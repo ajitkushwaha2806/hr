@@ -7,7 +7,7 @@ export const leaveRequestedAdminTemplate = {
 
   subject: (data) => {
     const days = data.daysCount ? `${data.daysCount}d` : "1d";
-    return `New Leave Request: ${data.employeeName || "Employee"} (${data.leaveType || "Leave"}, ${days}) — TrueHR`;
+    return `New Leave Request: ${data.employeeName || "Employee"} (${data.leaveType || "Leave"}, ${days}) — HrBook.in`;
   },
 
   html: (data) => {
@@ -136,7 +136,7 @@ export const leaveRequestedAdminTemplate = {
       </table>
 
       <p style="margin: 0; font-size: 12px; color: #94a3b8; text-align: left;">
-        You can approve or reject this request directly with customized remarks from the TrueHR Admin Portal.
+        You can approve or reject this request directly with customized remarks from the HrBook.in Admin Portal.
       </p>
     `;
 
@@ -157,7 +157,7 @@ export const leaveRequestedAdminTemplate = {
     `Dates: ${data.startDate} to ${data.endDate}\n` +
     `Reason: "${data.reason || "N/A"}"\n\n` +
     `Review in Admin Portal: ${data.reviewUrl || `${getAppBaseUrl()}/admin/leaves`}\n\n` +
-    `TrueHR Automated HR Dispatch`,
+    `HrBook.in Automated HR Dispatch`,
 };
 
 export default leaveRequestedAdminTemplate;

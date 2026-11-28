@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import {
-  CalendarDays,
-  X,
   AlertCircle,
   CheckCircle2,
   Send,
   Loader2,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
+import { FloatingField } from "@/components/ui/floating-field";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 
 export function ApplyLeaveModal({
   isOpen,
@@ -24,8 +25,6 @@ export function ApplyLeaveModal({
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [reason, setReason] = useState("");
-
-  if (!isOpen) return null;
 
   const handleStartDateChange = (val) => {
     setStartDate(val);
@@ -55,7 +54,6 @@ export function ApplyLeaveModal({
 
   const availableBalance = quota?.availableBalance ?? 2;
   const isOverQuota = leaveType === "Casual Leave" && calculatedDays > availableBalance;
-  const remainingAfter = Math.max(0, Number((availableBalance - calculatedDays).toFixed(1)));
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -74,274 +72,227 @@ export function ApplyLeaveModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-xs transition-all">
-      <div
-        className="w-full sm:max-w-md bg-card rounded-t-3xl sm:rounded-2xl border border-border shadow-2xl overflow-hidden flex flex-col max-h-[85vh] sm:max-h-[82vh] mb-16 sm:mb-0 animate-in slide-in-from-bottom duration-200"
-        role="dialog"
-        aria-modal="true"
+    <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent
+        side="right"
+        className="w-full sm:max-w-lg p-0 flex flex-col bg-white dark:bg-zinc-950 border-l border-border/50 shadow-2xl"
       >
-        {/* Mobile Drag Indicator */}
-        <div className="flex sm:hidden justify-center pt-2.5 pb-1">
-          <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
-        </div>
-
-        {/* Compact Header */}
-        <div className="px-4 sm:px-5 py-3.5 border-b border-border/80 flex items-center justify-between bg-muted/20">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <CalendarDays className="size-4" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-sm sm:text-base font-bold text-foreground truncate">
-                Apply for Leave
-              </h2>
-              <p className="text-[11px] text-muted-foreground">
-                Monthly Balance: <strong className="text-foreground font-semibold">{availableBalance}d</strong> remaining
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="size-7 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
-          >
-            <X className="size-4" />
-          </button>
-        </div>
+        <SheetHeader className="px-4 sm:px-6 py-3.5 sm:py-4 pr-12 border-b border-border/40 shrink-0">
+          <SheetTitle className="text-base sm:text-lg font-bold text-foreground truncate">
+            Apply for Leave
+          </SheetTitle>
+          <SheetDescription className="text-xs text-muted-foreground mt-0.5 truncate">
+            Monthly Balance: {availableBalance}d remaining
+          </SheetDescription>
+        </SheetHeader>
 
         {/* Scrollable Form */}
-        <form onSubmit={handleSubmit} className="p-4 sm:p-5 space-y-3.5 overflow-y-auto flex-1">
-          {/* Leave Type Selector (Casual Leave vs Loss of Pay) */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-              Leave Type
-            </label>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setLeaveType("Casual Leave")}
-                className={`p-2.5 rounded-xl border text-left transition-all relative flex flex-col justify-between cursor-pointer ${
-                  leaveType === "Casual Leave"
-                    ? "bg-blue-500/10 border-blue-500 shadow-2xs ring-1 ring-blue-500/40"
-                    : "bg-muted/30 border-border/70 hover:border-border hover:bg-muted/50"
-                }`}
-              >
-                <div className="flex items-center justify-between w-full">
-                  <div className="flex items-center gap-1.5">
-                    <span className="size-2 rounded-full bg-blue-500 shrink-0" />
-                    <span className="text-xs font-bold text-foreground">Casual Leave</span>
-                  </div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-700 dark:text-blue-300">
-                    Paid
-                  </span>
-                </div>
-                <p className="text-[10.5px] text-muted-foreground mt-1.5 leading-tight">
-                  From monthly quota ({availableBalance}d left)
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setLeaveType("Loss of Pay")}
-                className={`p-2.5 rounded-xl border text-left transition-all relative flex flex-col justify-between cursor-pointer ${
-                  leaveType === "Loss of Pay"
-                    ? "bg-rose-500/10 border-rose-500 shadow-2xs ring-1 ring-rose-500/40"
-                    : "bg-muted/30 border-border/70 hover:border-border hover:bg-muted/50"
-                }`}
-              >
-                <div className="flex items-center justify-between w-full">
-                  <div className="flex items-center gap-1.5">
-                    <span className="size-2 rounded-full bg-rose-500 shrink-0" />
-                    <span className="text-xs font-bold text-foreground">Loss of Pay</span>
-                  </div>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-700 dark:text-rose-300">
-                    Unpaid
-                  </span>
-                </div>
-                <p className="text-[10.5px] text-muted-foreground mt-1.5 leading-tight">
-                  Salary deduction, quota unaffected
-                </p>
-              </button>
-            </div>
-          </div>
-
-          {/* Duration Toggle (Full Day vs Half Day) */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-              Duration
-            </label>
-            <div className="grid grid-cols-2 gap-2 p-1 rounded-md bg-muted/50 border border-border/60">
-              <button
-                type="button"
-                onClick={() => handleToggleHalfDay(false)}
-                className={`py-2 px-3 rounded-md text-xs font-bold transition-all text-center ${
-                  !isHalfDay
-                    ? "bg-card text-foreground shadow-xs border border-border/60"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Full Day
-              </button>
-              <button
-                type="button"
-                onClick={() => handleToggleHalfDay(true)}
-                className={`py-2 px-3 rounded-md text-xs font-bold transition-all text-center ${
-                  isHalfDay
-                    ? "bg-card text-foreground shadow-xs border border-border/60"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Half Day (0.5d)
-              </button>
-            </div>
-
-            {/* Half Day Session Picker */}
-            {isHalfDay && (
-              <div className="grid grid-cols-2 gap-2 pt-1 animate-in fade-in duration-150">
+        <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 space-y-4">
+            {/* Leave Type Tabs */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-foreground">
+                Leave Type
+              </label>
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-md bg-muted/50 border border-border/60">
                 <button
                   type="button"
-                  onClick={() => setHalfDaySession("FIRST_HALF")}
-                  className={`py-2 px-2.5 rounded-md text-[11px] font-semibold border transition-all ${
-                    halfDaySession === "FIRST_HALF"
-                      ? "bg-primary/10 border-primary text-primary"
-                      : "bg-background border-border text-muted-foreground hover:bg-muted"
+                  onClick={() => setLeaveType("Casual Leave")}
+                  className={`py-2 px-3 rounded-md text-xs font-bold transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
+                    leaveType === "Casual Leave"
+                      ? "bg-card text-foreground shadow-xs border border-border/60"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  Morning (1st Half)
+                  <span className="size-2 rounded-full bg-blue-500 shrink-0" />
+                  <span>Casual Leave</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setHalfDaySession("SECOND_HALF")}
-                  className={`py-2 px-2.5 rounded-md text-[11px] font-semibold border transition-all ${
-                    halfDaySession === "SECOND_HALF"
-                      ? "bg-primary/10 border-primary text-primary"
-                      : "bg-background border-border text-muted-foreground hover:bg-muted"
+                  onClick={() => setLeaveType("Loss of Pay")}
+                  className={`py-2 px-3 rounded-md text-xs font-bold transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
+                    leaveType === "Loss of Pay"
+                      ? "bg-card text-foreground shadow-xs border border-border/60"
+                      : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  Afternoon (2nd Half)
+                  <span className="size-2 rounded-full bg-rose-500 shrink-0" />
+                  <span>Loss of Pay</span>
                 </button>
               </div>
-            )}
-          </div>
+            </div>
 
-          {/* Date Picker */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-              {isHalfDay ? "Select Date" : "Date Range"}
-            </label>
-
-            {isHalfDay ? (
-              <div>
-                <DatePicker
-                  value={startDate}
-                  onChange={(val) => handleStartDateChange(val || "")}
-                  placeholder="Select Date"
-                  className="w-full h-10 rounded-md border-border bg-background"
-                />
+            {/* Duration Toggle (Full Day vs Half Day) */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-foreground">
+                Duration
+              </label>
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-md bg-muted/50 border border-border/60">
+                <button
+                  type="button"
+                  onClick={() => handleToggleHalfDay(false)}
+                  className={`py-2 px-3 rounded-md text-xs font-bold transition-all text-center cursor-pointer ${
+                    !isHalfDay
+                      ? "bg-card text-foreground shadow-xs border border-border/60"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Full Day
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleToggleHalfDay(true)}
+                  className={`py-2 px-3 rounded-md text-xs font-bold transition-all text-center cursor-pointer ${
+                    isHalfDay
+                      ? "bg-card text-foreground shadow-xs border border-border/60"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Half Day (0.5d)
+                </button>
               </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-2.5">
+
+              {/* Half Day Session Picker */}
+              {isHalfDay && (
+                <div className="grid grid-cols-2 gap-2 pt-1 animate-in fade-in duration-150">
+                  <button
+                    type="button"
+                    onClick={() => setHalfDaySession("FIRST_HALF")}
+                    className={`py-2 px-2.5 rounded-md text-[11px] font-semibold border transition-all cursor-pointer ${
+                      halfDaySession === "FIRST_HALF"
+                        ? "bg-primary/10 border-primary text-primary"
+                        : "bg-background border-border text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    Morning (1st Half)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHalfDaySession("SECOND_HALF")}
+                    className={`py-2 px-2.5 rounded-md text-[11px] font-semibold border transition-all cursor-pointer ${
+                      halfDaySession === "SECOND_HALF"
+                        ? "bg-primary/10 border-primary text-primary"
+                        : "bg-background border-border text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    Afternoon (2nd Half)
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Date Picker */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-foreground">
+                {isHalfDay ? "Select Date" : "Date Range"}
+              </label>
+
+              {isHalfDay ? (
                 <div>
-                  <span className="text-[10px] text-muted-foreground block mb-1">From Date</span>
                   <DatePicker
                     value={startDate}
+                    minYear={2026}
+                    minDate={new Date(2026, 0, 1)}
                     onChange={(val) => handleStartDateChange(val || "")}
-                    placeholder="From Date"
+                    placeholder="Select Date"
                     className="w-full h-10 rounded-md border-border bg-background"
                   />
                 </div>
-                <div>
-                  <span className="text-[10px] text-muted-foreground block mb-1">To Date</span>
-                  <DatePicker
-                    value={endDate}
-                    onChange={(val) => setEndDate(val || "")}
-                    placeholder="To Date"
-                    className="w-full h-10 rounded-md border-border bg-background"
-                  />
+              ) : (
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <DatePicker
+                      value={startDate}
+                      minYear={2026}
+                      minDate={new Date(2026, 0, 1)}
+                      onChange={(val) => handleStartDateChange(val || "")}
+                      placeholder="From Date"
+                      className="w-full h-10 rounded-md border-border bg-background"
+                    />
+                  </div>
+                  <div>
+                    <DatePicker
+                      value={endDate}
+                      minYear={2026}
+                      minDate={startDate ? new Date(`${startDate}T00:00:00`) : new Date(2026, 0, 1)}
+                      onChange={(val) => setEndDate(val || "")}
+                      placeholder="To Date"
+                      className="w-full h-10 rounded-md border-border bg-background"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Reason Input */}
+            <FloatingField label="Reason for Leave *" className="pt-1">
+              <textarea
+                rows={3}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Please explain the reason for your leave request..."
+                required
+                className="w-full px-3 py-2.5 bg-transparent border-0 text-xs sm:text-sm focus:outline-none focus:ring-0 resize-none placeholder:text-muted-foreground/60 leading-relaxed rounded-md"
+              />
+            </FloatingField>
+
+            {/* Live Impact Preview */}
+            {startDate && (
+              <div
+                className={`p-2.5 rounded-md border flex items-center justify-between gap-2 text-xs ${
+                  isOverQuota
+                    ? "bg-rose-500/10 border-rose-500/20 text-rose-700 dark:text-rose-300"
+                    : leaveType === "Loss of Pay"
+                    ? "bg-rose-500/5 border-rose-500/20 text-foreground"
+                    : "bg-muted/30 border-border text-foreground"
+                }`}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  {isOverQuota ? (
+                    <AlertCircle className="size-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                  ) : (
+                    <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  )}
+                  <span className="font-semibold text-[11px] truncate">
+                    {calculatedDays} Day(s) {leaveType === "Loss of Pay" ? "Unpaid (LOP)" : "Requested"}
+                  </span>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Reason Input */}
-          <div className="space-y-1.5">
-            <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center justify-between">
-              <span>Reason for Leave *</span>
-              <span className="text-[10px] text-muted-foreground font-normal lowercase">required</span>
-            </label>
-
-            <textarea
-              rows={3}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Please explain the reason for your leave request..."
-              required
-              className="w-full px-3 py-2.5 rounded-md border border-border bg-background text-xs focus:ring-1 focus:ring-primary resize-none placeholder:text-muted-foreground/60 leading-relaxed"
-            />
-          </div>
-
-          {/* Live Impact Preview */}
-          {startDate && (
-            <div
-              className={`p-2.5 rounded-md border flex items-center justify-between text-xs ${
-                isOverQuota
-                  ? "bg-rose-500/10 border-rose-500/20 text-rose-700 dark:text-rose-300"
-                  : leaveType === "Loss of Pay"
-                  ? "bg-rose-500/5 border-rose-500/20 text-foreground"
-                  : "bg-muted/30 border-border text-foreground"
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                {isOverQuota ? (
-                  <AlertCircle className="size-4 shrink-0 text-rose-600 dark:text-rose-400" />
-                ) : (
-                  <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                )}
-                <span className="font-semibold text-[11px]">
-                  {calculatedDays} Day(s) {leaveType === "Loss of Pay" ? "Unpaid (LOP)" : "Requested"}
-                </span>
-              </div>
-              <span className="text-[11px] text-muted-foreground">
-                {isOverQuota
-                  ? `Exceeds quota (${availableBalance}d left). Switch to Loss of Pay?`
-                  : leaveType === "Loss of Pay"
-                  ? "Casual quota unaffected"
-                  : `${remainingAfter}d left after approval`}
-              </span>
-            </div>
-          )}
-
-          {/* Bottom Actions - 50-50% width, rounded-md, slightly increased height */}
-          <div className="pt-2 flex items-center gap-2.5">
-            <button
+          {/* Sticky Actions Footer */}
+          <div className="px-4 py-2.5 sm:px-6 sm:py-3 border-t border-border/40 bg-muted/20 grid grid-cols-2 gap-2.5 shrink-0 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] sm:pb-3">
+            <Button
               type="button"
+              variant="outline"
               onClick={onClose}
               disabled={isSubmitting}
-              className="flex-1 h-11 rounded-md border border-border text-xs sm:text-sm font-semibold text-muted-foreground hover:bg-muted/50 transition-all flex items-center justify-center"
+              className="w-full h-10.5 px-4 rounded-md text-xs sm:text-sm font-semibold cursor-pointer"
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
               disabled={isSubmitting || !startDate || !reason.trim() || isOverQuota}
-              className="flex-1 h-11 rounded-md bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground text-xs sm:text-sm font-bold shadow-xs transition-all flex items-center justify-center gap-1.5"
+              className="w-full h-10.5 px-4 rounded-md text-xs sm:text-sm font-semibold cursor-pointer gap-1.5"
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="size-4 animate-spin" />
-                  Submitting...
+                  <Loader2 className="size-3.5 animate-spin" />
+                  <span>Submitting...</span>
                 </>
               ) : (
                 <>
-                  <Send className="size-4" />
-                  Submit Request
+                  <Send className="size-3.5" />
+                  <span>Submit Request</span>
                 </>
               )}
-            </button>
+            </Button>
           </div>
         </form>
-      </div>
-    </div>
+      </SheetContent>
+    </Sheet>
   );
 }
 

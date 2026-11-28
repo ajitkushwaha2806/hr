@@ -36,10 +36,10 @@ export function MonthPickerBar({
   const currentMonthObj = MONTHS.find((m) => m.value === month) || MONTHS[0];
 
   return (
-    <div className="bg-white dark:bg-zinc-900 border border-border/80 rounded-md p-3 sm:p-4 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 transition-all">
+    <div className="pb-3 border-b border-border/60 flex flex-col md:flex-row md:items-center justify-between gap-3 transition-all">
       {/* Current Month & Year Heading */}
       <div className="flex items-center gap-3 min-w-0">
-        <div className="size-9 sm:size-10 rounded-md bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 flex items-center justify-center shrink-0 shadow-2xs">
+        <div className="size-9 sm:size-10 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center shrink-0 shadow-2xs">
           <Calendar className="size-4.5 sm:size-5" />
         </div>
         <div className="min-w-0">

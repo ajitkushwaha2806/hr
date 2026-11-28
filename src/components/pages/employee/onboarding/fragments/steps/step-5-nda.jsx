@@ -1,19 +1,14 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { useOrganization } from "@clerk/nextjs";
+import { useOrganization } from "@/store/hooks/useOrganization";
 import {
   RotateCcw,
-  CheckCircle2,
-  Printer,
   PenTool,
   Type,
   AlertCircle,
-  Download,
   FileText,
-  ShieldCheck,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { UploadFrontendService } from "@/services/frontend/upload";
@@ -23,7 +18,7 @@ import {
   NDA_WHEREAS,
 } from "../../constants/ndaTemplate";
 
-const PRIMARY_COLOR = "#1b1cfe";
+const PRIMARY_COLOR = "#ec694b";
 
 export default function Step5Nda({
   formData,
@@ -37,7 +32,8 @@ export default function Step5Nda({
   );
   const [typedFontIndex, setTypedFontIndex] = useState(0);
   const [hasDrawn, setHasDrawn] = useState(Boolean(formData.ndaSignatureData));
-  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [showFullTerms, setShowFullTerms] = useState(false);
+  const [showFullAttestation, setShowFullAttestation] = useState(false);
 
   const { organization: clerkOrg } = useOrganization();
   const activeOrg = organization || clerkOrg;
@@ -47,7 +43,7 @@ export default function Step5Nda({
     activeOrg?.logo ||
     (companyDetails?.logo && companyDetails.logo !== "/assets/icons/logo.png" ? companyDetails.logo : null) ||
     companyDetails?.logo ||
-    "/assets/icons/logo.png";
+    "/assets/icons/hrbook-logo.png?v=2";
 
   const companyToUse = {
     name: companyDetails?.name || activeOrg?.name || "Organisation",
@@ -237,70 +233,6 @@ export default function Step5Nda({
     }
   };
 
-  const handleDownloadPdf = async () => {
-    setIsGeneratingPdf(true);
-    try {
-      const { pdf } = await import("@react-pdf/renderer");
-      const { default: MagicScaleNdaPDF } = await import(
-        "../../constants/MagicScaleNdaPDF"
-      );
-
-      let blob;
-      try {
-        blob = await pdf(
-          <MagicScaleNdaPDF
-            company={company}
-            client={client}
-            agreement={agreement}
-            signatureData={formData.ndaSignatureUrl || formData.ndaSignatureData}
-          />
-        ).toBlob();
-      } catch (pdfErr) {
-        console.warn("Retrying PDF generation with fallback logo due to:", pdfErr);
-        const safeCompany = {
-          ...company,
-          logo: "/assets/icons/logo.png",
-        };
-        blob = await pdf(
-          <MagicScaleNdaPDF
-            company={safeCompany}
-            client={client}
-            agreement={agreement}
-            signatureData={formData.ndaSignatureUrl || formData.ndaSignatureData}
-          />
-        ).toBlob();
-      }
-
-      // Upload generated signed PDF to S3 in background if not already uploaded
-      if (!formData.ndaAgreementPdfUrl) {
-        UploadFrontendService.uploadDocument(
-          new File([blob], `NDA_${(client.name || "Employee").replace(/\s+/g, "_")}.pdf`, {
-            type: "application/pdf",
-          }),
-          "nda"
-        ).then((res) => {
-          if (res?.url) {
-            handleChange("ndaAgreementPdfUrl", res.url);
-          }
-        }).catch(() => {});
-      }
-
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `NDA_${(client.name || "Employee").replace(/\s+/g, "_")}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      console.error("PDF generation error, opening print dialog:", err);
-      window.print();
-    } finally {
-      setIsGeneratingPdf(false);
-    }
-  };
-
   // Automatically generate and upload signed NDA PDF to S3 as soon as e-signature & attestation are completed
   useEffect(() => {
     if (
@@ -351,74 +283,9 @@ export default function Step5Nda({
   ]);
 
   const signerName = formData.ndaSignerName || client.name;
-  const isSigned = Boolean(
-    (formData.ndaSignatureUrl || formData.ndaSignatureData) &&
-      formData.ndaAccepted &&
-      formData.ndaAttested
-  );
 
   return (
-    <div className="space-y-8 animate-in fade-in-50 duration-300">
-      {/* Top Banner / Actions Bar */}
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 dark:border-zinc-800 bg-gradient-to-br from-white via-slate-50/60 to-indigo-50/20 dark:from-zinc-900 dark:via-zinc-900/90 dark:to-zinc-950 p-4 sm:p-5 shadow-xs">
-        {/* Subtle decorative background glow */}
-        <div className="absolute top-0 right-0 -mr-10 -mt-10 w-44 h-44 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start sm:items-center gap-3.5">
-            <div className="relative size-11 sm:size-12 rounded-xl bg-gradient-to-br from-indigo-500 via-[#1b1cfe] to-blue-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/25 ring-1 ring-white/25 shrink-0 mt-0.5 sm:mt-0">
-              <ShieldCheck className="size-5 sm:size-6 text-white" />
-            </div>
-
-            <div className="min-w-0 space-y-1">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm sm:text-base font-bold text-foreground tracking-tight">
-                  Employee Non-Disclosure Agreement
-                </h2>
-                {isSigned ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 shadow-2xs">
-                    <CheckCircle2 className="size-3" />
-                    E-Signature Affixed
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/30 shadow-2xs">
-                    <span className="size-1.5 rounded-full bg-amber-500 animate-pulse" />
-                    Signature Pending
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Review document terms below and complete electronic signature to finalize onboarding.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 pt-2.5 sm:pt-0 border-t sm:border-t-0 border-border/50 w-full sm:w-auto shrink-0">
-            <Button
-              type="button"
-              variant="default"
-              size="sm"
-              onClick={handleDownloadPdf}
-              disabled={isGeneratingPdf}
-              className="flex-1 sm:flex-none gap-2 text-xs h-9 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs font-semibold cursor-pointer justify-center transition-all"
-            >
-              <Download className="size-3.5" />
-              <span>{isGeneratingPdf ? "Generating..." : "Download PDF"}</span>
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => window.print()}
-              className="flex-1 sm:flex-none gap-2 text-xs h-9 px-3.5 rounded-lg border-border/80 text-muted-foreground hover:text-foreground hover:bg-slate-100 dark:hover:bg-zinc-800 font-medium cursor-pointer justify-center shadow-2xs transition-all"
-            >
-              <Printer className="size-3.5" />
-              <span>Print</span>
-            </Button>
-          </div>
-        </div>
-      </div>
-
+    <div className="space-y-4 sm:space-y-5 animate-in fade-in-50 duration-300">
       {/* Scoped Print CSS: Ensures clicking Download/Print prints ONLY the 2-page Agreement, hiding all surrounding UI */}
       <style
         dangerouslySetInnerHTML={{
@@ -474,9 +341,9 @@ export default function Step5Nda({
       {/* ============================================================== */}
       {/* AUTHENTIC A4 PDF VIEWER STAGE (Split into 2 Standard A4 Sheets) */}
       {/* ============================================================== */}
-      <div className="rounded-2xl border border-slate-300/80 dark:border-zinc-800 bg-slate-100/90 dark:bg-zinc-950 p-2 sm:p-6 md:p-8 flex flex-col items-center shadow-inner">
+      <div className="rounded-md border border-slate-300/80 dark:border-zinc-800 bg-slate-100/90 dark:bg-zinc-950 p-2 sm:p-6 md:p-8 flex flex-col items-center shadow-inner">
         {/* PDF Reader Toolbar */}
-        <div className="w-full max-w-[794px] mb-3 flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white/95 dark:bg-zinc-900/95 border border-slate-200/90 dark:border-zinc-800 shadow-xs backdrop-blur text-xs">
+        <div className="w-full max-w-[794px] mb-3 flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-md bg-white/95 dark:bg-zinc-900/95 border border-slate-200/90 dark:border-zinc-800 shadow-xs backdrop-blur text-xs">
           <div className="flex items-center gap-2 min-w-0">
             <div className="flex items-center gap-1.5 shrink-0 hidden xs:flex">
               <span className="size-2 rounded-full bg-rose-400" />
@@ -530,12 +397,12 @@ export default function Step5Nda({
                     <div className="h-10 sm:h-14 relative flex items-center">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={company.logo || "/assets/icons/logo.png"}
+                        src={company.logo || "/assets/icons/hrbook-logo.png?v=2"}
                         alt={company.name || "Organisation Logo"}
                         className="max-h-9 sm:max-h-12 max-w-[120px] sm:max-w-[140px] w-auto object-contain"
                         onError={(e) => {
                           e.currentTarget.onerror = null;
-                          e.currentTarget.src = "/assets/icons/logo.png";
+                          e.currentTarget.src = "/assets/icons/hrbook-logo.png?v=2";
                         }}
                       />
                     </div>
@@ -703,12 +570,12 @@ export default function Step5Nda({
                     <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={company.logo || "/assets/icons/logo.png"}
+                        src={company.logo || "/assets/icons/hrbook-logo.png?v=2"}
                         alt={company.name}
                         className="max-h-6 sm:max-h-7 max-w-[80px] sm:max-w-[90px] w-auto object-contain shrink-0"
                         onError={(e) => {
                           e.currentTarget.onerror = null;
-                          e.currentTarget.src = "/assets/icons/logo.png";
+                          e.currentTarget.src = "/assets/icons/hrbook-logo.png?v=2";
                         }}
                       />
                       <div className="text-[11px] sm:text-xs truncate">
@@ -850,72 +717,45 @@ export default function Step5Nda({
       {/* ============================================================== */}
       {/* INTERACTIVE E-SIGNATURE EXECUTION STUDIO                        */}
       {/* ============================================================== */}
-      <div className="p-4 sm:p-6 rounded-2xl border border-border/70 bg-gradient-to-b from-white to-slate-50/40 dark:from-zinc-900 dark:to-zinc-950 shadow-xs space-y-5 sm:space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/40 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="size-9 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-              <PenTool className="size-4" />
-            </div>
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-primary">
-                Affix Your Electronic Signature
-              </h3>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Draw your signature or type your legal name to affix it directly to the agreement above.
-              </p>
-            </div>
-          </div>
+      <div className="pt-4 border-t border-border/50 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <h3 className="text-xs font-bold text-foreground">
+            Electronic Signature
+          </h3>
 
-          <div className="grid grid-cols-2 sm:flex items-center p-1 rounded-xl bg-slate-100 dark:bg-zinc-800/80 border border-slate-200/80 dark:border-zinc-700/80 w-full sm:w-auto gap-1">
+          <div className="grid grid-cols-2 sm:flex items-center p-1 rounded-md bg-muted/60 border border-border/50 w-full sm:w-auto gap-1">
             <button
               type="button"
               onClick={() => handleSwitchMode("draw")}
-              className={`flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                 signatureMode === "draw"
-                  ? "bg-white dark:bg-zinc-900 text-foreground shadow-xs"
+                  ? "bg-card text-foreground shadow-2xs"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <PenTool className="size-3.5" />
-              <span>Draw Signature</span>
+              <span>Draw</span>
             </button>
             <button
               type="button"
               onClick={() => handleSwitchMode("type")}
-              className={`flex items-center justify-center gap-1.5 px-3.5 py-2 sm:py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md transition-all cursor-pointer ${
                 signatureMode === "type"
-                  ? "bg-white dark:bg-zinc-900 text-foreground shadow-xs"
+                  ? "bg-card text-foreground shadow-2xs"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
               <Type className="size-3.5" />
-              <span>Type Signature</span>
+              <span>Type</span>
             </button>
           </div>
         </div>
 
         {/* DRAW MODE */}
         {signatureMode === "draw" && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground font-medium">
-                Draw inside the box using mouse, stylus, or fingertip:
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={clearSignature}
-                disabled={!hasDrawn}
-                className="h-7 px-2.5 text-xs text-muted-foreground hover:text-rose-600 gap-1 cursor-pointer"
-              >
-                <RotateCcw className="size-3" />
-                <span>Clear Signature</span>
-              </Button>
-            </div>
-
+          <div className="space-y-2">
             <div
-              className={`relative rounded-xl border-2 border-dashed overflow-hidden bg-slate-50/70 dark:bg-zinc-950/60 transition-colors ${
+              className={`relative rounded-md border border-dashed overflow-hidden bg-slate-50/70 dark:bg-zinc-950/60 transition-colors ${
                 errors.ndaSignatureData
                   ? "border-rose-500 bg-rose-50/20"
                   : hasDrawn
@@ -932,17 +772,23 @@ export default function Step5Nda({
                 className="w-full h-36 sm:h-44 touch-none cursor-crosshair block"
               />
 
-              {!hasDrawn && (
-                <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center text-muted-foreground/60 gap-1.5">
-                  <PenTool className="size-6 text-muted-foreground/40" />
-                  <span className="text-xs font-medium">Draw your signature here</span>
-                </div>
+              {hasDrawn && (
+                <button
+                  type="button"
+                  onClick={clearSignature}
+                  className="absolute top-2 right-2 inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white/90 dark:bg-zinc-900/90 border border-border/60 text-[11px] font-medium text-muted-foreground hover:text-rose-600 shadow-2xs cursor-pointer"
+                >
+                  <RotateCcw className="size-3" />
+                  <span>Clear</span>
+                </button>
               )}
 
-              <div className="absolute bottom-6 left-8 right-8 border-b border-slate-300 dark:border-zinc-700/60 pointer-events-none flex justify-between text-[10px] text-muted-foreground/50 pt-1">
-                <span>Sign Above</span>
-                <span>Electronic Signature Stamp</span>
-              </div>
+              {!hasDrawn && (
+                <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center text-muted-foreground/60 gap-1">
+                  <PenTool className="size-5 text-muted-foreground/40" />
+                  <span className="text-xs font-medium">Sign here</span>
+                </div>
+              )}
             </div>
 
             {errors.ndaSignatureData && (
@@ -979,7 +825,7 @@ export default function Step5Nda({
                     key={font.name}
                     type="button"
                     onClick={() => setTypedFontIndex(idx)}
-                    className={`p-3 rounded-lg border text-left transition-all cursor-pointer ${
+                    className={`p-3 rounded-md border text-left transition-all cursor-pointer ${
                       typedFontIndex === idx
                         ? "border-primary bg-primary/5 text-primary shadow-xs"
                         : "border-border/60 bg-muted/20 text-muted-foreground hover:bg-muted/40"
@@ -1007,75 +853,84 @@ export default function Step5Nda({
 
         {/* Legal Consent Checkboxes */}
         <div className="pt-3 space-y-3 border-t border-border/40">
-          <label
-            htmlFor="ndaAccepted"
-            className={`flex items-start gap-3 p-3.5 rounded-xl border transition-all cursor-pointer group select-none ${
-              formData.ndaAccepted
-                ? "border-primary/40 bg-primary/[0.03]"
-                : "border-border/60 bg-slate-50/50 dark:bg-zinc-950/40 hover:border-border"
-            }`}
-          >
+          <div className="flex items-start gap-2.5">
             <Checkbox
               id="ndaAccepted"
               checked={Boolean(formData.ndaAccepted)}
               onCheckedChange={(checked) => handleChange("ndaAccepted", Boolean(checked))}
-              className="mt-0.5 size-4 rounded border-border/80 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+              className="mt-0.5 size-4 rounded border-border/80 data-[state=checked]:bg-primary data-[state=checked]:border-primary shrink-0 cursor-pointer"
             />
-            <span className="text-xs text-foreground/90 leading-relaxed group-hover:text-foreground">
-              I acknowledge that I have read, understood, and agree to be bound by all <strong>11 sections</strong> of this Non-Disclosure and Proprietary Rights Agreement, including non-compete, non-solicitation, and liquidated damages provisions.
-            </span>
-          </label>
+            <div className="text-xs text-foreground/90 leading-relaxed min-w-0">
+              <label htmlFor="ndaAccepted" className="cursor-pointer select-none">
+                {showFullTerms ? (
+                  <>
+                    I acknowledge that I have read, understood, and agree to be bound by all{" "}
+                    <strong>11 sections</strong> of this Non-Disclosure and Proprietary Rights
+                    Agreement, including non-compete, non-solicitation, and liquidated damages
+                    provisions.
+                  </>
+                ) : (
+                  <>
+                    I agree to all <strong>11 sections</strong> of the Non-Disclosure Agreement.
+                  </>
+                )}
+              </label>{" "}
+              <button
+                type="button"
+                onClick={() => setShowFullTerms((v) => !v)}
+                className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+              >
+                {showFullTerms ? "Show less" : "View more"}
+              </button>
+            </div>
+          </div>
 
-          <label
-            htmlFor="ndaAttestation"
-            className={`flex items-start gap-3 p-3.5 rounded-xl border transition-all cursor-pointer group select-none ${
-              formData.ndaAttested
-                ? "border-primary/40 bg-primary/[0.03]"
-                : "border-border/60 bg-slate-50/50 dark:bg-zinc-950/40 hover:border-border"
-            }`}
-          >
+          <div className="flex items-start gap-2.5">
             <Checkbox
               id="ndaAttestation"
               checked={Boolean(formData.ndaAttested)}
               onCheckedChange={(checked) => handleChange("ndaAttested", Boolean(checked))}
-              className="mt-0.5 size-4 rounded border-border/80 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+              className="mt-0.5 size-4 rounded border-border/80 data-[state=checked]:bg-primary data-[state=checked]:border-primary shrink-0 cursor-pointer"
             />
-            <span className="text-xs text-muted-foreground leading-relaxed group-hover:text-foreground">
-              I certify that this electronic signature is executed by me, corresponds to my verified identity, and constitutes the legally binding equivalent of my handwritten signature under Section 10A of the Information Technology Act, 2000.
-            </span>
-          </label>
+            <div className="text-xs text-muted-foreground leading-relaxed min-w-0">
+              <label htmlFor="ndaAttestation" className="cursor-pointer select-none">
+                {showFullAttestation ? (
+                  <>
+                    I certify that this electronic signature is executed by me, corresponds to my
+                    verified identity, and constitutes the legally binding equivalent of my
+                    handwritten signature under Section 10A of the Information Technology Act, 2000.
+                  </>
+                ) : (
+                  <>
+                    I certify this electronic signature is legally binding under Section 10A of the
+                    IT Act, 2000.
+                  </>
+                )}
+              </label>{" "}
+              <button
+                type="button"
+                onClick={() => setShowFullAttestation((v) => !v)}
+                className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+              >
+                {showFullAttestation ? "Show less" : "View more"}
+              </button>
+            </div>
+          </div>
 
           {errors.ndaAccepted && (
-            <p className="text-xs font-medium text-rose-500 flex items-center gap-1.5 pt-1">
-              <AlertCircle className="size-3.5" />
-              {errors.ndaAccepted}
+            <p className="text-xs font-medium text-rose-500 flex items-center gap-1.5 pt-0.5">
+              <AlertCircle className="size-3.5 shrink-0" />
+              <span>{errors.ndaAccepted}</span>
             </p>
           )}
 
           {errors.ndaAttested && (
-            <p className="text-xs font-medium text-rose-500 flex items-center gap-1.5 pt-0.5">
-              <AlertCircle className="size-3.5" />
-              {errors.ndaAttested}
+            <p className="text-xs font-medium text-rose-500 flex items-center gap-1.5">
+              <AlertCircle className="size-3.5 shrink-0" />
+              <span>{errors.ndaAttested}</span>
             </p>
           )}
         </div>
-
-        {/* Signed Notification Banner */}
-        {isSigned && (
-          <div className="p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-3 animate-in fade-in-50">
-            <div className="size-8 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-xs">
-              <CheckCircle2 className="size-4" />
-            </div>
-            <div className="min-w-0 text-xs">
-              <span className="font-bold text-emerald-800 dark:text-emerald-300 block">
-                Agreement Ready for Onboarding Finalization
-              </span>
-              <p className="text-emerald-700/80 dark:text-emerald-400/80 text-[11px] truncate">
-                Signed by <strong>{signerName}</strong>. Click &quot;Complete Onboarding&quot; below to finalize your profile.
-              </p>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

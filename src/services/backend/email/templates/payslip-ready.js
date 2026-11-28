@@ -18,6 +18,7 @@ export const payslipReadyTemplate = {
       employeeId = "",
       month = "October",
       year = new Date().getFullYear(),
+      companyName = "HrBook.in",
       netSalary = "",
       payPeriod = "",
       downloadUrl = `${getAppBaseUrl()}/employee/profile`,
@@ -28,7 +29,10 @@ export const payslipReadyTemplate = {
         Hello <strong>${escapeHtml(name)}</strong>,
       </p>
       <p style="margin: 0 0 20px 0; color: #475569;">
-        Your salary slip for <strong>${escapeHtml(month)} ${escapeHtml(String(year))}</strong> has been generated and is now available in your TrueHR portal.
+        Your official monthly salary slip for <strong>${escapeHtml(month)} ${escapeHtml(String(year))}</strong> from <strong>${escapeHtml(companyName)}</strong> has been generated and is attached to this email as a PDF document.
+      </p>
+      <p style="margin: 0 0 20px 0; color: #475569;">
+        You can also view and track all your historical salary records anytime directly in your <strong>HrBook.in</strong> portal.
       </p>
 
       <!-- Salary Summary Card -->

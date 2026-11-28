@@ -1,5 +1,5 @@
 "use client";
-import { useOrganization } from "@clerk/nextjs";
+import { useOrganization } from "@/store/hooks/useOrganization";
 import useNotification from "@/store/hooks/useNotification";
 import { extractErrorMessage } from "@/lib/helpers/notification";
 import { DepartmentFrontendService } from "@/services/frontend/department";

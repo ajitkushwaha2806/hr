@@ -3,9 +3,11 @@ const path = require('path');
 const sharp = require('sharp');
 
 async function generateSplashAssets() {
-  const bg = { r: 219, g: 84, b: 62, alpha: 1 }; // #db543e
-  const transparentLogoPath = path.join(__dirname, '../public/assets/icons/logo-white-transparent.png');
+  const bg = { r: 236, g: 105, b: 75, alpha: 1 }; // #ec694b
+  const transparentLogoPath = path.join(__dirname, '../public/assets/icons/hrbook-sidebar-banner.png');
+  const squareLogoPath = path.join(__dirname, '../public/assets/icons/hrbook-logo.png');
   const logoBuffer = await sharp(transparentLogoPath).toBuffer();
+  const squareLogoBuffer = await sharp(squareLogoPath).toBuffer();
   const logoMeta = await sharp(logoBuffer).metadata();
   const logoAspect = logoMeta.width / logoMeta.height; // ~3.14
 
@@ -13,8 +15,8 @@ async function generateSplashAssets() {
 
   // 1. Generate Android 12+ splash_icon.png (1024x1024)
   // Android 12+ circular safe area is diameter 640px. 520px width fits safely inside with plenty of breathing room.
-  const iconTargetWidth = 520;
-  const iconResized = await sharp(logoBuffer)
+  const iconTargetWidth = 640;
+  const iconResized = await sharp(squareLogoBuffer)
     .resize({ width: iconTargetWidth })
     .toBuffer();
 

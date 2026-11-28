@@ -2,11 +2,11 @@ const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
 
-const BG_COLOR = { r: 219, g: 84, b: 62, alpha: 1 }; 
-const BG_HEX = '#db543e';
+const BG_COLOR = { r: 236, g: 105, b: 75, alpha: 1 };
+const BG_HEX = '#ec694b';
 
 async function run() {
-  const transparentLogoPath = path.join(__dirname, '../public/assets/icons/logo-white-transparent.png');
+  const transparentLogoPath = path.join(__dirname, '../public/assets/icons/hrbook-logo.png');
   const masterLogoPath = path.join(__dirname, '../public/assets/icons/logo.png');
 
   if (!fs.existsSync(transparentLogoPath)) {

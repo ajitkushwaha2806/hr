@@ -19,7 +19,7 @@ function CommonHeader({ date, company, client }) {
     <View style={styles.headerContainer} fixed>
       <View style={styles.stripTop} />
       <View style={styles.headerRow}>
-        <Image src={company.logo || "/assets/icons/logo.png"} style={styles.logo} alt="Company Logo" />
+        <Image src={company.logo || "/assets/icons/hrbook-logo.png?v=2"} style={styles.logo} alt="Company Logo" />
         <View style={styles.companyInfo}>
           <Text style={{ fontWeight: 700, color: "#0f172a" }}>{company.name}</Text>
           <Text>{company.phone}</Text>
@@ -76,7 +76,7 @@ export default function MagicScaleNdaPDF({ company, client, agreement, signature
   const page2Sections = NDA_SECTIONS.slice(5);
 
   return (
-    <Document title={`NDA_${client.name}`} author={company.name} creator="Magic Scale trueHR">
+    <Document title={`NDA_${client.name}`} author={company.name} creator="HrBook.in">
       {/* ============================================================== */}
       {/* PAGE 1: Preamble, Whereas, Scope & Sections 1 - 5              */}
       {/* ============================================================== */}

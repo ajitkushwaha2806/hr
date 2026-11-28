@@ -1,11 +1,11 @@
 {
-  "name": "trueHR",
-  "short_name": "trueHR",
-  "description": "trueHR - Track Attendance. Track Employees. Modern HR & workforce management platform.",
+  "name": "HrBook.in",
+  "short_name": "HrBook",
+  "description": "HrBook.in - Track Attendance. Track Employees. Modern HR & workforce management platform.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#db543e",
-  "theme_color": "#db543e",
+  "background_color": "#ffffff",
+  "theme_color": "#ec694b",
   "icons": [
     {
       "src": "assets/icons/icon-48.webp",

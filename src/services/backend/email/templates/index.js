@@ -6,6 +6,7 @@ import { lateAttendanceTemplate } from "./late-attendance.js";
 import { payslipReadyTemplate } from "./payslip-ready.js";
 import { otpVerificationTemplate } from "./otp-verification.js";
 import { generalNotificationTemplate } from "./general-notification.js";
+import { offerLetterTemplate } from "./offer-letter.js";
 import { baseEmailLayout, escapeHtml } from "./base-layout.js";
 
 const templateRegistry = new Map();
@@ -19,6 +20,7 @@ const templateRegistry = new Map();
   payslipReadyTemplate,
   otpVerificationTemplate,
   generalNotificationTemplate,
+  offerLetterTemplate,
 ].forEach((tpl) => {
   if (tpl && tpl.name) {
     templateRegistry.set(tpl.name.toLowerCase(), tpl);

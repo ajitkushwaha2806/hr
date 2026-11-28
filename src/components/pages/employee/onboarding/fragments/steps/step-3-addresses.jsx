@@ -15,7 +15,7 @@ import FloatingField from "../floating-field";
 
 export default function Step3Addresses({ formData, handleChange, errors = {} }) {
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 sm:space-y-5 pt-1">
 
       {/* Current Residence Section */}
       <div className="space-y-6">

@@ -55,8 +55,8 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.663 0.202 30.0); /* #f65340 */
-  --primary-foreground: oklch(0.985 0 0);
+  --primary: #ec694b; /* HrBook Brand Primary */
+  --primary-foreground: #ffffff;
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
@@ -66,7 +66,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.663 0.202 30.0); /* #f65340 */
+  --ring: #ec694b;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -75,12 +75,12 @@
   --radius: 0.625rem;
   --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.663 0.202 30.0); /* #f65340 */
-  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-primary: #ec694b;
+  --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.663 0.202 30.0); /* #f65340 */
+  --sidebar-ring: #ec694b;
 }
 
 .dark {
@@ -90,8 +90,8 @@
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
   --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.663 0.202 30.0); /* #f65340 */
-  --primary-foreground: oklch(0.985 0 0); /* White text on primary */
+  --primary: #f07b60; /* HrBook Vibrant Coral */
+  --primary-foreground: #ffffff;
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
@@ -101,7 +101,7 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.663 0.202 30.0); /* #f65340 */
+  --ring: #f07b60;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -109,12 +109,12 @@
   --chart-5: oklch(0.269 0 0);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.663 0.202 30.0); /* #f65340 */
-  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-primary: #f07b60;
+  --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.663 0.202 30.0); /* #f65340 */
+  --sidebar-ring: #f07b60;
 }
 
 @layer base {
@@ -126,12 +126,12 @@
     @apply font-sans;
     -webkit-text-size-adjust: 100%;
     touch-action: manipulation;
-    scroll-behavior: smooth;
+    overflow-x: clip;
   }
   body {
     @apply bg-background text-foreground;
-    overscroll-behavior-y: none;
-    -webkit-overflow-scrolling: touch;
+    min-height: 100dvh;
+    overflow-x: clip;
   }
   button, a, [role="button"] {
     -webkit-touch-callout: none;
@@ -158,4 +158,13 @@
 .gpu-layer {
   transform: translateZ(0);
   will-change: transform;
+}
+
+/* Hide scrollbars cleanly while keeping touch/wheel scroll working */
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }

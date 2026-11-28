@@ -8,7 +8,7 @@ export const otpVerificationTemplate = {
   description: "One-time password or security verification code",
 
   subject: (data) =>
-    `Your TrueHR Verification Code: ${data.otp || "••••••"}`,
+    `Your HrBook.in Verification Code: ${data.otp || "••••••"}`,
 
   html: (data) => {
     const {
@@ -40,7 +40,7 @@ export const otpVerificationTemplate = {
       </div>
 
       <p style="margin: 0 0 10px 0; font-size: 13px; color: #64748b; line-height: 1.5;">
-        Never share this code with anyone, including TrueHR staff. If you did not make this request, please contact your company administrator immediately.
+        Never share this code with anyone, including HrBook.in staff. If you did not make this request, please contact your company administrator immediately.
       </p>
     `;
 

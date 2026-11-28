@@ -5,7 +5,39 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getTodayDateString } from "@/lib/utils";
 import { CALENDAR_LEGENDS } from "../helpers/constants";
 import { MONTH_NAMES, WEEKDAYS, resolveDayCategory, getDayCellStyles, getStatusBadge } from "./calendar-helpers";
-import { ChevronLeft, ChevronRight, Calendar, Sparkles, Coffee, CheckCircle2, CalendarDays, XCircle, Clock } from "lucide-react";
+import { ChevronLeft, ChevronRight, Calendar, Sparkles, Coffee, CheckCircle2, CalendarDays, XCircle, Clock, RefreshCw, Edit3, Check } from "lucide-react";
+
+const FULL_WEEK_DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+const ADMIN_CALENDAR_LEGENDS = [
+  {
+    id: "working_day",
+    label: "Working Day",
+    icon: CheckCircle2,
+    iconClass: "text-emerald-600 dark:text-emerald-400",
+    badgeClass: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  },
+  {
+    id: "holiday",
+    label: "Official Holiday",
+    icon: Sparkles,
+    iconClass: "text-purple-600 dark:text-purple-400",
+    badgeClass: "bg-purple-500/10 text-purple-700 dark:text-purple-300",
+  },
+  {
+    id: "weekly_off",
+    label: "Weekly Off",
+    icon: Coffee,
+    iconClass: "text-slate-500 dark:text-slate-400",
+    badgeClass: "bg-slate-500/10 text-slate-700 dark:text-slate-300",
+  },
+  {
+    id: "modified",
+    label: "Admin Modified",
+    dotColor: "bg-amber-500",
+    badgeClass: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  },
+];
 
 export function AttendanceCalendar({
   year = 2026,
@@ -15,10 +47,18 @@ export function AttendanceCalendar({
   onNextMonth,
   onPrevMonth,
   onJumpToday,
+  onRefresh,
+  onSelectDay,
+  weeklyOffDays,
+  onToggleWeeklyOff,
+  isSavingWeeklyOff = false,
+  mode = "employee",
   isLoading = false,
   isFetching = false,
-  legends = CALENDAR_LEGENDS,
+  legends,
 }) {
+  const isAdmin = mode === "admin";
+  const activeLegends = legends || (isAdmin ? ADMIN_CALENDAR_LEGENDS : CALENDAR_LEGENDS);
   const currentTodayString = todayString || getTodayDateString("Asia/Kolkata");
   const monthName = MONTH_NAMES[month - 1] || "Month";
 
@@ -39,28 +79,32 @@ export function AttendanceCalendar({
   const absentCount = days.filter(
     (d) => d.attendanceStatus === "ABSENT" || d.attendanceStatus === "DOUBLE_PAY_LOSS"
   ).length;
+  const workingDaysCount = days.filter((d) => d.type === "WORKING_DAY").length;
   const holidaysCount = days.filter((d) => d.type === "HOLIDAY" || d.attendanceStatus === "HOLIDAY").length;
   const weeklyOffCount = days.filter((d) => d.type === "WEEKLY_OFF" || d.attendanceStatus === "WEEKLY_OFF").length;
   const leavesCount = days.filter(
     (d) => d.attendanceStatus === "CASUAL_LEAVE" || d.attendanceStatus === "LOSS_OF_PAY"
   ).length;
+  const customCount = days.filter((d) => d.isCustom).length;
 
   return (
     <div className="rounded-md border border-border/80 bg-white dark:bg-zinc-900 shadow-xs overflow-hidden transition-all">
-      <div className="p-4 sm:p-5 border-b border-border/50 bg-slate-50/50 dark:bg-zinc-900/80">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="size-9 sm:size-10 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0 shadow-2xs">
+      <div className="p-3.5 sm:p-5 border-b border-border/50 bg-slate-50/50 dark:bg-zinc-900/80">
+        <div className="flex items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="size-9 sm:size-10 rounded-md bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0 shadow-2xs">
               <Calendar className="size-4.5 sm:size-5" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 sm:gap-2">
-                <h2 className="text-lg sm:text-xl font-bold tracking-tight text-foreground truncate">
+                <h2 className="text-base sm:text-xl font-bold tracking-tight text-foreground truncate">
                   {monthName} {year}
                 </h2>
               </div>
-              <p className="text-xs text-muted-foreground truncate">
-                Monthly Work Days &amp; Attendance
+              <p className="text-[11px] sm:text-xs text-muted-foreground truncate">
+                {isAdmin
+                  ? "Tap any day to configure holiday, off, or working day"
+                  : "Monthly Work Days & Attendance"}
               </p>
             </div>
           </div>
@@ -78,11 +122,11 @@ export function AttendanceCalendar({
               </Button>
             )}
 
-            <div className="inline-flex items-center rounded-lg border border-border/70 bg-background p-0.5 shadow-2xs">
+            <div className="inline-flex items-center rounded-md border border-border/70 bg-background p-0.5 shadow-2xs">
               <button
                 type="button"
                 onClick={onPrevMonth}
-                disabled={year <= 2026 && month <= 10}
+                disabled={!isAdmin && year <= 2026 && month <= 10}
                 className="size-7 sm:size-8 rounded-md flex items-center justify-center text-foreground hover:bg-muted active:scale-95 transition-all disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
                 title="Previous Month"
                 aria-label="Previous Month"
@@ -93,7 +137,7 @@ export function AttendanceCalendar({
               <button
                 type="button"
                 onClick={onNextMonth}
-                disabled={year >= 2027 && month >= 12}
+                disabled={!isAdmin && year >= 2027 && month >= 12}
                 className="size-7 sm:size-8 rounded-md flex items-center justify-center text-foreground hover:bg-muted active:scale-95 transition-all disabled:opacity-25 disabled:cursor-not-allowed cursor-pointer"
                 title="Next Month"
                 aria-label="Next Month"
@@ -101,6 +145,21 @@ export function AttendanceCalendar({
                 <ChevronRight className="size-4" />
               </button>
             </div>
+
+            {onRefresh && (
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                onClick={onRefresh}
+                disabled={isFetching}
+                className="size-8 sm:size-9 rounded-md border-border/70 hover:bg-muted active:scale-95 cursor-pointer shadow-2xs shrink-0"
+                title="Refresh Calendar"
+                aria-label="Refresh Calendar"
+              >
+                <RefreshCw className={`size-3.5 ${isFetching ? "animate-spin text-primary" : ""}`} />
+              </Button>
+            )}
           </div>
         </div>
 
@@ -109,6 +168,35 @@ export function AttendanceCalendar({
             <Skeleton className="h-6 w-20 rounded-sm" />
             <Skeleton className="h-6 w-24 rounded-sm" />
             <Skeleton className="h-6 w-24 rounded-sm" />
+          </div>
+        ) : isAdmin ? (
+          <div className="flex items-center gap-1.5 sm:gap-2 pt-3 overflow-x-auto no-scrollbar pb-0.5">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-[11px] font-semibold bg-muted/70 text-foreground shrink-0 whitespace-nowrap">
+              <CalendarDays className="size-3 shrink-0 text-muted-foreground" />
+              <span>{days.length} Days</span>
+            </span>
+
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 shrink-0 whitespace-nowrap">
+              <CheckCircle2 className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+              <span>{workingDaysCount} Working</span>
+            </span>
+
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-[11px] font-semibold bg-purple-500/10 text-purple-700 dark:text-purple-300 shrink-0 whitespace-nowrap">
+              <Sparkles className="size-3 shrink-0 text-purple-600 dark:text-purple-400" />
+              <span>{holidaysCount} {holidaysCount === 1 ? "Holiday" : "Holidays"}</span>
+            </span>
+
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-[11px] font-semibold bg-slate-500/10 text-slate-700 dark:text-slate-300 shrink-0 whitespace-nowrap">
+              <Coffee className="size-3 shrink-0 text-slate-500 dark:text-slate-400" />
+              <span>{weeklyOffCount} {weeklyOffCount === 1 ? "Weekly Off" : "Weekly Offs"}</span>
+            </span>
+
+            {customCount > 0 && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-[11px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-300 shrink-0 whitespace-nowrap">
+                <span className="size-2 rounded-full bg-amber-500 shrink-0" />
+                <span>{customCount} Modified</span>
+              </span>
+            )}
           </div>
         ) : (
           <div className="flex items-center gap-1.5 sm:gap-2 pt-3 overflow-x-auto no-scrollbar pb-0.5">
@@ -163,6 +251,35 @@ export function AttendanceCalendar({
             )}
           </div>
         )}
+
+        {isAdmin && typeof onToggleWeeklyOff === "function" && (
+          <div className="mt-3 pt-3 border-t border-border/40 flex flex-col sm:flex-row sm:items-center gap-2">
+            <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider shrink-0">
+              Weekly Offs:
+            </span>
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              {FULL_WEEK_DAYS.map((day) => {
+                const isOff = Array.isArray(weeklyOffDays) && weeklyOffDays.includes(day);
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    disabled={isSavingWeeklyOff}
+                    onClick={() => onToggleWeeklyOff(day)}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold inline-flex items-center gap-1 transition-all shrink-0 whitespace-nowrap cursor-pointer disabled:opacity-60 ${
+                      isOff
+                        ? "bg-amber-500/15 border border-amber-500/30 text-amber-800 dark:text-amber-300 font-bold shadow-2xs"
+                        : "bg-background border border-border/60 text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    {isOff && <Check className="size-3 text-amber-600 dark:text-amber-400 shrink-0" />}
+                    <span>{day}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="hidden sm:grid grid-cols-7 border-b border-border/40 bg-muted/20 text-center">
@@ -213,13 +330,30 @@ export function AttendanceCalendar({
             ))}
 
           {days.map((dayItem) => {
-            const category = resolveDayCategory(dayItem, currentTodayString);
+            const displayDay = isAdmin ? { ...dayItem, attendanceStatus: undefined } : dayItem;
+            const category = resolveDayCategory(displayDay, currentTodayString);
             const { cellClass, numberClass } = getDayCellStyles(category);
+            const isInteractive = typeof onSelectDay === "function";
 
             return (
               <div
                 key={dayItem.dateString}
-                className={`min-h-[85px] sm:min-h-[105px] p-2 sm:p-2.5 transition-all flex flex-col justify-between group relative select-none ${cellClass}`}
+                onClick={isInteractive ? () => onSelectDay(dayItem) : undefined}
+                role={isInteractive ? "button" : undefined}
+                tabIndex={isInteractive ? 0 : undefined}
+                onKeyDown={
+                  isInteractive
+                    ? (e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          onSelectDay(dayItem);
+                        }
+                      }
+                    : undefined
+                }
+                className={`min-h-[85px] sm:min-h-[105px] p-2 sm:p-2.5 transition-all flex flex-col justify-between group relative select-none ${cellClass} ${
+                  isInteractive ? "cursor-pointer hover:bg-muted/30 active:bg-muted/50" : ""
+                }`}
               >
                 <div className="flex items-start justify-between gap-1">
                   <div className="flex items-center gap-1.5 sm:gap-2">
@@ -240,11 +374,14 @@ export function AttendanceCalendar({
                         title={dayItem.isManualOverride ? `Manual override: ${dayItem.manualOverride?.status || "Set by Admin"}` : "Custom day by admin"}
                       />
                     )}
+                    {isInteractive && (
+                      <Edit3 className="size-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                    )}
                   </div>
                 </div>
 
                 <div className="space-y-1 mt-1">
-                  {getStatusBadge(dayItem)}
+                  {getStatusBadge(displayDay, undefined, { showWorkingDay: isAdmin })}
                 </div>
               </div>
             );
@@ -260,7 +397,7 @@ export function AttendanceCalendar({
       )}
       </div>
 
-      <CalendarLegend legends={legends} />
+      <CalendarLegend legends={activeLegends} />
     </div>
   );
 }

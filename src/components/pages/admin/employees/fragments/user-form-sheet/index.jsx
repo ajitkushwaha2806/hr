@@ -1,9 +1,11 @@
 "use client";
 import { useState, useEffect } from "react";
+import axios from "axios";
 import { User, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { FloatingField } from "@/components/ui/floating-field";
 import { Spinner } from "@/components/global/loader";
 import { DatePicker } from "@/components/ui/date-picker";
 import useNotification from "@/store/hooks/useNotification";
@@ -12,8 +14,6 @@ import { NOTIFICATION_MESSAGES } from "@/constants/notification";
 import { DEPARTMENTS, EMPLOYMENT_TYPES } from "../../helpers/constants";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-
-
 
 function getEmployeeFormData(employee) {
   if (!employee) {
@@ -88,6 +88,7 @@ export default function EmployeeFormSheet({ isOpen, onClose, employee, onSave, i
   const [prevKey, setPrevKey] = useState("");
   const [errors, setErrors] = useState({});
   const [teamLeads, setTeamLeads] = useState([]);
+  const [isSendingInvite, setIsSendingInvite] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -156,8 +157,10 @@ export default function EmployeeFormSheet({ isOpen, onClose, employee, onSave, i
       errs.email = "Please enter a valid email address";
     }
     if (!formData.phone.trim()) errs.phone = "Phone number is required";
-    if (!formData.designation.trim()) errs.designation = "Job title/designation is required";
-    if (!formData.department) errs.department = "Department is required";
+    if (isEditMode) {
+      if (!formData.designation.trim()) errs.designation = "Job title/designation is required";
+      if (!formData.department) errs.department = "Department is required";
+    }
 
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -167,6 +170,26 @@ export default function EmployeeFormSheet({ isOpen, onClose, employee, onSave, i
     e.preventDefault();
     if (!validate()) {
       notify.warning(NOTIFICATION_MESSAGES.EMPLOYEE.VALIDATION_ERROR);
+      return;
+    }
+
+    if (!isEditMode) {
+      try {
+        setIsSendingInvite(true);
+        const res = await axios.post("/api/organization/invite", {
+          firstName: formData.firstName.trim(),
+          lastName: formData.lastName.trim(),
+          email: formData.email.trim().toLowerCase(),
+          phone: formData.phone.trim(),
+          role: "org:member",
+        });
+        notify.success(res.data?.message || `Invite sent to ${formData.email.trim().toLowerCase()}`);
+        onClose();
+      } catch (err) {
+        notify.error(err?.response?.data?.message || "Failed to send invitation");
+      } finally {
+        setIsSendingInvite(false);
+      }
       return;
     }
 
@@ -207,101 +230,83 @@ export default function EmployeeFormSheet({ isOpen, onClose, employee, onSave, i
         side="right"
         className="w-full sm:max-w-lg p-0 flex flex-col bg-white dark:bg-zinc-950 border-l border-border/50 shadow-2xl"
       >
-        <SheetHeader className="px-4 sm:px-6 py-4 sm:py-5 border-b border-border/40 shrink-0">
+        <SheetHeader className="px-4 sm:px-6 py-3.5 sm:py-4 pr-12 border-b border-border/40 shrink-0">
           <SheetTitle className="text-base sm:text-lg font-bold text-foreground">
             {isEditMode ? "Edit Employee Profile" : "Onboard New Employee"}
           </SheetTitle>
           <SheetDescription className="text-xs text-muted-foreground mt-0.5">
             {isEditMode
-              ? "Update employee job details, contact info, and status"
-              : "Fill in the details to add a new team member to your organization"}
+              ? "Update job details, contact info, and permissions"
+              : "Add a new team member to your organization"}
           </SheetDescription>
         </SheetHeader>
 
-        <form onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden">
-          <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 space-y-5">
+        <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 space-y-5">
             {/* Basic Info */}
-            <div className="space-y-3.5">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
-                Personal Information
-              </span>
+            <div className="space-y-4 pt-1">
               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">First Name *</Label>
-                  <Input
-                    placeholder="John"
-                    value={formData.firstName}
-                    onChange={(e) => handleChange("firstName", e.target.value)}
-                    className="h-9 text-xs"
-                  />
-                  {errors.firstName && (
-                    <span className="text-[11px] text-destructive">{errors.firstName}</span>
-                  )}
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">Last Name *</Label>
-                  <Input
-                    placeholder="Doe"
-                    value={formData.lastName}
-                    onChange={(e) => handleChange("lastName", e.target.value)}
-                    className="h-9 text-xs"
-                  />
-                  {errors.lastName && (
-                    <span className="text-[11px] text-destructive">{errors.lastName}</span>
-                  )}
-                </div>
+                <FloatingField
+                  label="First Name *"
+                  placeholder="John"
+                  value={formData.firstName}
+                  onChange={(e) => handleChange("firstName", e.target.value)}
+                  error={errors.firstName}
+                />
+                <FloatingField
+                  label="Last Name *"
+                  placeholder="Doe"
+                  value={formData.lastName}
+                  onChange={(e) => handleChange("lastName", e.target.value)}
+                  error={errors.lastName}
+                />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">Work Email *</Label>
-                  <Input
-                    type="email"
-                    placeholder="john.doe@company.com"
-                    value={formData.email}
-                    onChange={(e) => handleChange("email", e.target.value)}
-                    className="h-9 text-xs"
-                  />
-                  {errors.email && (
-                    <span className="text-[11px] text-destructive">{errors.email}</span>
-                  )}
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">Phone Number *</Label>
-                  <Input
-                    placeholder="+91 98765 43210"
-                    value={formData.phone}
-                    onChange={(e) => handleChange("phone", e.target.value)}
-                    className="h-9 text-xs"
-                  />
-                  {errors.phone && (
-                    <span className="text-[11px] text-destructive">{errors.phone}</span>
-                  )}
-                </div>
+              <div className="grid grid-cols-1 gap-4">
+                <FloatingField
+                  label="Work Email *"
+                  type="email"
+                  placeholder="john.doe@company.com"
+                  value={formData.email}
+                  onChange={(e) => handleChange("email", e.target.value)}
+                  error={errors.email}
+                />
+                <FloatingField
+                  label="Phone Number *"
+                  placeholder="+91 98765 43210"
+                  value={formData.phone}
+                  onChange={(e) => handleChange("phone", e.target.value)}
+                  error={errors.phone}
+                />
               </div>
             </div>
 
-            <div className="space-y-3.5 pt-3 border-t border-border/40">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
-                Job & Organization
-              </span>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">Employee ID (Optional)</Label>
+            {!isEditMode && (
+              <p className="text-[11px] text-muted-foreground bg-muted/40 border border-border/50 rounded-md px-3 py-2 leading-relaxed">
+                An onboarding invite email will be sent so they can register and join your organization.
+              </p>
+            )}
+
+            {isEditMode && (
+              <>
+            <div className="space-y-3 pt-3.5 border-t border-border/40">
+              <div className="grid grid-cols-2 gap-3 items-start">
+                <div className="space-y-1.5 min-w-0">
+                  <Label className="text-xs font-semibold">Employee ID</Label>
                   <Input
-                    placeholder="EMP-1001 (auto if empty)"
+                    placeholder="Auto if empty"
                     value={formData.employeeId}
                     onChange={(e) => handleChange("employeeId", e.target.value)}
-                    className="h-9 text-xs uppercase"
+                    className="w-full h-9 text-xs uppercase rounded-md"
                   />
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 min-w-0">
                   <Label className="text-xs font-semibold">Department *</Label>
                   <Select
                     value={formData.department}
                     onValueChange={(val) => handleChange("department", val)}
                   >
-                    <SelectTrigger className="h-9 text-xs">
+                    <SelectTrigger className="w-full h-9 text-xs rounded-md min-w-0">
                       <SelectValue placeholder="Select Department" />
                     </SelectTrigger>
                     <SelectContent>
@@ -315,66 +320,69 @@ export default function EmployeeFormSheet({ isOpen, onClose, employee, onSave, i
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">Job Designation *</Label>
-                  <Input
-                    placeholder="e.g. Senior Software Engineer"
-                    value={formData.designation}
-                    onChange={(e) => handleChange("designation", e.target.value)}
-                    className="h-9 text-xs"
-                  />
-                  {availableDesignations.length > 0 && (
-                    <div className="flex flex-wrap gap-1 pt-1">
-                      {availableDesignations.map((desig) => (
-                        <button
-                          key={desig}
-                          type="button"
-                          onClick={() => handleChange("designation", desig)}
-                          className={`text-[10px] px-2 py-0.5 rounded-md border transition-colors cursor-pointer ${
-                            formData.designation === desig
-                              ? "bg-primary text-primary-foreground border-primary font-semibold"
-                              : "bg-muted/50 text-muted-foreground border-border/60 hover:bg-muted"
-                          }`}
-                        >
-                          {desig}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {errors.designation && (
-                    <span className="text-[11px] text-destructive">{errors.designation}</span>
-                  )}
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-3 items-start">
+                  <div className="space-y-1.5 min-w-0">
+                    <Label className="text-xs font-semibold">Job Designation *</Label>
+                    <Input
+                      placeholder="e.g. Sales Executive"
+                      value={formData.designation}
+                      onChange={(e) => handleChange("designation", e.target.value)}
+                      className="w-full h-9 text-xs rounded-md"
+                    />
+                    {errors.designation && (
+                      <span className="text-[11px] text-destructive">{errors.designation}</span>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5 min-w-0">
+                    <Label className="text-xs font-semibold">Employment Type</Label>
+                    <Select
+                      value={formData.employmentType}
+                      onValueChange={(val) => handleChange("employmentType", val)}
+                    >
+                      <SelectTrigger className="w-full h-9 text-xs rounded-md min-w-0">
+                        <SelectValue placeholder="Select Type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {EMPLOYMENT_TYPES.map((type) => (
+                          <SelectItem key={type} value={type} className="text-xs">
+                            {type}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">Employment Type</Label>
-                  <Select
-                    value={formData.employmentType}
-                    onValueChange={(val) => handleChange("employmentType", val)}
-                  >
-                    <SelectTrigger className="h-9 text-xs">
-                      <SelectValue placeholder="Select Type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {EMPLOYMENT_TYPES.map((type) => (
-                        <SelectItem key={type} value={type} className="text-xs">
-                          {type}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                {availableDesignations.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {availableDesignations.map((desig) => (
+                      <button
+                        key={desig}
+                        type="button"
+                        onClick={() => handleChange("designation", desig)}
+                        className={`text-[10.5px] px-2.5 py-0.5 rounded-md border transition-colors cursor-pointer ${
+                          formData.designation === desig
+                            ? "bg-primary text-primary-foreground border-primary font-semibold"
+                            : "bg-muted/50 text-muted-foreground border-border/60 hover:bg-muted"
+                        }`}
+                      >
+                        {desig}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
+              <div className="grid grid-cols-2 gap-3 items-start">
+                <div className="space-y-1.5 min-w-0">
                   <Label className="text-xs font-semibold">Status</Label>
                   <Select
                     value={formData.status}
                     onValueChange={(val) => handleChange("status", val)}
                   >
-                    <SelectTrigger className="h-9 text-xs">
+                    <SelectTrigger className="w-full h-9 text-xs rounded-md min-w-0">
                       <SelectValue placeholder="Status" />
                     </SelectTrigger>
                     <SelectContent>
@@ -385,37 +393,34 @@ export default function EmployeeFormSheet({ isOpen, onClose, employee, onSave, i
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-1.5 min-w-0">
                   <Label className="text-xs font-semibold">Date of Joining</Label>
                   <DatePicker
                     value={formData.joiningDate}
                     onChange={(val) => handleChange("joiningDate", val)}
-                    placeholder="Select date of joining"
-                    className="h-9"
+                    placeholder="Select date"
+                    className="w-full h-9 rounded-md"
                   />
                 </div>
               </div>
             </div>
 
             {/* Team Hierarchy & Leadership */}
-            <div className="space-y-3.5 pt-3 border-t border-border/40">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
-                Team Hierarchy & Permissions
-              </span>
-              <div className="p-3.5 rounded-md border border-border/60 bg-muted/20 space-y-3">
+            <div className="space-y-3 pt-3.5 border-t border-border/40">
+              <div className="p-3 rounded-md border border-border/60 bg-muted/20 space-y-3">
                 <label className="flex items-start gap-2.5 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={Boolean(formData.isTeamLead)}
                     onChange={(e) => handleChange("isTeamLead", e.target.checked)}
-                    className="mt-0.5 size-4 rounded-md border-border text-primary focus:ring-primary cursor-pointer"
+                    className="mt-0.5 size-4 rounded border-border text-primary focus:ring-primary cursor-pointer"
                   />
                   <div className="flex flex-col">
-                    <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+                    <span className="text-xs font-semibold text-foreground">
                       Designate as Team Lead (TL)
                     </span>
                     <span className="text-[11px] text-muted-foreground">
-                      Grants TL permissions to monitor attendance logs and review leave requests for assigned team members.
+                      Can monitor team attendance and review leave requests.
                     </span>
                   </div>
                 </label>
@@ -490,7 +495,7 @@ export default function EmployeeFormSheet({ isOpen, onClose, employee, onSave, i
                       }
                     }}
                   >
-                    <SelectTrigger className="h-9 text-xs bg-background">
+                    <SelectTrigger className="w-full h-9 text-xs bg-background rounded-md min-w-0">
                       <SelectValue placeholder="+ Assign a Team Lead..." />
                     </SelectTrigger>
                     <SelectContent className="max-h-60 z-[100] w-(--anchor-width) min-w-[280px]">
@@ -533,25 +538,18 @@ export default function EmployeeFormSheet({ isOpen, onClose, employee, onSave, i
                         })}
                     </SelectContent>
                   </Select>
-
-                  <span className="text-[10.5px] text-muted-foreground block">
-                    Leave request emails from this employee will route only to these designated TLs and company Admins.
-                  </span>
                 </div>
               </div>
             </div>
 
             {/* Compensation & Location */}
             <div className="space-y-3.5 pt-3 border-t border-border/40">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
-                Compensation & Location
-              </span>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">Annual Salary / CTC (₹)</Label>
+                  <Label className="text-xs font-semibold">Monthly Salary (₹/month)</Label>
                   <Input
                     type="number"
-                    placeholder="e.g. 1200000"
+                    placeholder="e.g. 65000"
                     value={formData.salary}
                     onChange={(e) => handleChange("salary", e.target.value)}
                     className="h-9 text-xs"
@@ -571,9 +569,6 @@ export default function EmployeeFormSheet({ isOpen, onClose, employee, onSave, i
 
             {/* Bank Details */}
             <div className="space-y-3.5 pt-3 border-t border-border/40">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground/80">
-                Bank & Settlement Details
-              </span>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold">Bank Name</Label>
@@ -619,47 +614,47 @@ export default function EmployeeFormSheet({ isOpen, onClose, employee, onSave, i
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">Branch Name (Optional)</Label>
+                <div className="space-y-1.5 min-w-0">
+                  <Label className="text-xs font-semibold">Branch Name</Label>
                   <Input
                     placeholder="e.g. Koramangala"
                     value={formData.branchName}
                     onChange={(e) => handleChange("branchName", e.target.value)}
-                    className="h-9 text-xs"
+                    className="w-full h-9 text-xs rounded-md"
                   />
                 </div>
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">UPI ID (Optional)</Label>
+                <div className="space-y-1.5 min-w-0">
+                  <Label className="text-xs font-semibold">UPI ID</Label>
                   <Input
                     placeholder="e.g. user@okhdfcbank"
                     value={formData.upiId}
                     onChange={(e) => handleChange("upiId", e.target.value.trim().toLowerCase())}
-                    className="h-9 text-xs"
+                    className="w-full h-9 text-xs rounded-md"
                   />
                 </div>
               </div>
             </div>
+              </>
+            )}
           </div>
 
-          <div className="p-4 border-t border-border/40 bg-muted/20 flex items-center justify-end gap-2.5 shrink-0">
+          <div className="px-4 py-2.5 sm:px-6 sm:py-3 border-t border-border/40 bg-muted/20 grid grid-cols-2 gap-2.5 shrink-0 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] sm:pb-3">
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={onClose}
-              disabled={isLoading}
-              className="h-9 text-xs rounded-md"
+              disabled={isLoading || isSendingInvite}
+              className="w-full h-10.5 text-xs sm:text-sm font-semibold rounded-md cursor-pointer"
             >
               Cancel
             </Button>
             <Button
               type="submit"
-              size="sm"
-              disabled={isLoading}
-              className="h-9 text-xs rounded-md font-semibold px-4 gap-1.5"
+              disabled={isLoading || isSendingInvite}
+              className="w-full h-10.5 text-xs sm:text-sm rounded-md font-semibold px-4 gap-1.5 cursor-pointer"
             >
-              {isLoading && <Spinner size="xs" className="mr-1" />}
-              <span>{isEditMode ? "Save Changes" : "Onboard Employee"}</span>
+              {(isLoading || isSendingInvite) && <Spinner size="xs" className="mr-1" />}
+              <span>{isEditMode ? "Save Changes" : "Send Invite"}</span>
             </Button>
           </div>
         </form>

@@ -75,7 +75,7 @@ export function SendEmailModal({ isOpen, onClose, employee }) {
       const origin =
         typeof window !== "undefined" && window.location?.origin
           ? window.location.origin
-          : process.env.NEXT_PUBLIC_BASE_APP || process.env.NEXT_PUBLIC_APP_URL || "https://truehr.magicscale.in";
+          : process.env.NEXT_PUBLIC_BASE_APP || process.env.NEXT_PUBLIC_APP_URL || "https://hrbook.in";
 
       let payloadData = {};
 
@@ -86,7 +86,7 @@ export function SendEmailModal({ isOpen, onClose, employee }) {
           headline: headline.trim() || "Message from People Operations",
           message: message.trim() || "Please review your HR portal for updates.",
           callToAction: {
-            label: "Open TrueHR Portal",
+            label: "Open HrBook.in Portal",
             url: `${origin}/employee/dashboard`,
           },
         };

@@ -43,6 +43,7 @@ export const POST = withErrorHandler(async (req) => {
       subject,
       cc,
       bcc,
+      attachments,
     });
     return successResponse(result, "Template email dispatched successfully");
   }

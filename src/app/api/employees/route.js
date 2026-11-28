@@ -3,7 +3,7 @@ import { getAuthContext, getAuthUser, getUserRoleContext } from "@/lib/api/helpe
 import { validateRequiredFields } from "@/lib/api/helpers/validator";
 import { withErrorHandler, successResponse, BadRequestError } from "@/lib/api/response-handler";
 
-const EMPLOYEE_REQUIRED_FIELDS = ["firstName", "lastName", "email", "phone", "department", "designation"];
+const EMPLOYEE_REQUIRED_FIELDS = ["firstName", "lastName", "email", "phone"];
 
 export const GET = withErrorHandler(async (req) => {
   const { orgId, orgRole } = await getAuthContext();
@@ -48,9 +48,55 @@ export const POST = withErrorHandler(async (req) => {
     throw new BadRequestError(message);
   }
 
+  const effectiveOrgId = data.organizationId || orgId;
   const newEmployee = await EmployeeService.createEmployee({
     ...data,
-    organizationId: data.organizationId || orgId,
+    organizationId: effectiveOrgId,
   });
+
+  if (data.sendOnboardingInvite && newEmployee?.email && effectiveOrgId) {
+    try {
+      const crypto = await import("crypto");
+      const { default: Organization } = await import("@/models/Organization");
+      const { default: OrganizationInvite } = await import("@/models/OrganizationInvite");
+      const { sendOrganizationInviteEmail } = await import("@/lib/auth/otp");
+
+      const org = await Organization.findOne({ orgId: effectiveOrgId, isActive: true }).lean();
+      await OrganizationInvite.updateMany(
+        { organizationId: effectiveOrgId, email: newEmployee.email, status: "PENDING" },
+        { $set: { status: "REVOKED" } }
+      );
+      const token = crypto.randomBytes(24).toString("hex");
+      const reqUrl = new URL(req.url);
+      const baseUrl = (
+        process.env.NEXT_PUBLIC_BASE_APP ||
+        reqUrl.origin ||
+        "http://localhost:3000"
+      ).replace(/\/$/, "");
+      const inviteUrl = `${baseUrl}/invite/${token}`;
+
+      await OrganizationInvite.create({
+        token,
+        organizationId: effectiveOrgId,
+        organizationName: org?.name || "HrBook.in",
+        email: newEmployee.email,
+        role: "org:member",
+        invitedByName: "Admin",
+        status: "PENDING",
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      });
+
+      await sendOrganizationInviteEmail({
+        to: newEmployee.email,
+        organizationName: org?.name || "HrBook.in",
+        role: "org:member",
+        invitedByName: "Admin",
+        inviteUrl,
+      });
+    } catch (err) {
+      console.warn("Onboarding invite email skipped/failed:", err?.message);
+    }
+  }
+
   return successResponse(newEmployee, "Employee created successfully", 201);
 });

@@ -28,4 +28,12 @@ export const API_ENDPOINTS = {
     GET: "/api/office-location",
     SET: "/api/office-location",
   },
+  ADVANCES: {
+    EMPLOYEE_LIST: "/api/employee/advances",
+    EMPLOYEE_APPLY: "/api/employee/advances",
+    EMPLOYEE_CANCEL: (id) => `/api/employee/advances/${id}`,
+    ADMIN_LIST: "/api/admin/advances",
+    ADMIN_CREATE: "/api/admin/advances",
+    ADMIN_REVIEW: "/api/admin/advances",
+  },
 };

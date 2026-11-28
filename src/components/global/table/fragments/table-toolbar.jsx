@@ -12,10 +12,10 @@ export function TableToolbar({ title, subtitle, totalCount, searchable = false, 
   return (
     <div className={cn("flex flex-col gap-2.5 sm:gap-3 w-full min-w-0", className)}>
       {(title || subtitle || actions || hasSelected) && (
-        <div className={cn("flex items-start sm:items-center justify-between gap-2.5 sm:gap-3 w-full min-w-0", hideTitleOnMobile && !actions && !hasSelected ? "hidden md:flex" : "flex")}>
+        <div className={cn("items-center justify-between gap-2 sm:gap-3 w-full min-w-0", hideTitleOnMobile && !actions && !hasSelected ? "hidden md:flex" : "flex")}>
           <div className={cn("min-w-0 flex-1", hideTitleOnMobile && "hidden md:block")}>
             {title && (
-              <h3 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-zinc-100 flex items-center gap-1.5 sm:gap-2 tracking-tight">
+              <h3 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-zinc-100 flex items-center gap-1.5 sm:gap-2 tracking-tight min-w-0">
                 <span className="truncate">{title}</span>
                 {totalCount !== undefined && totalCount !== null && (
                   <span className="inline-flex items-center shrink-0 rounded-md bg-gray-100 dark:bg-zinc-800 px-1.5 py-0.2 sm:px-2 sm:py-0.5 text-[11px] sm:text-xs font-semibold text-gray-700 dark:text-zinc-300 border border-gray-200/60 dark:border-zinc-700/60">
@@ -24,10 +24,10 @@ export function TableToolbar({ title, subtitle, totalCount, searchable = false, 
                 )}
               </h3>
             )}
-            {subtitle && <p className="text-[11px] sm:text-xs text-gray-500 dark:text-zinc-400 mt-0.5 line-clamp-1 sm:truncate">{subtitle}</p>}
+            {subtitle && <p className="text-[11px] sm:text-xs text-gray-500 dark:text-zinc-400 mt-0.5 truncate">{subtitle}</p>}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 max-w-full">
             {hasSelected ? (
               <div className="inline-flex items-center gap-2 bg-primary/10 dark:bg-primary/20 border border-primary/20 text-primary px-3 py-1.5 rounded-md text-xs font-medium animate-in fade-in duration-150">
                 <span>{selectedCount} selected</span>
@@ -53,15 +53,18 @@ export function TableToolbar({ title, subtitle, totalCount, searchable = false, 
           {filterTabs && filterTabs.length > 0 ? (
             <div className="flex items-center gap-1 p-1 bg-gray-100/80 dark:bg-zinc-900/80 border border-gray-200/60 dark:border-zinc-800 rounded-md overflow-x-auto scrollbar-none max-w-full touch-pan-x overscroll-x-contain">
               {filterTabs.map((tab) => {
-                const isActive = (activeFilterTab || filterTabs[0].value) === tab.value;
+                const tabVal = tab.value ?? tab.id;
+                const firstVal = filterTabs[0]?.value ?? filterTabs[0]?.id;
+                const isActive = (activeFilterTab ?? firstVal) === tabVal;
                 return (
                   <button
-                    key={tab.value}
-                    onClick={() => onFilterTabChange && onFilterTabChange(tab.value)}
+                    key={tabVal}
+                    type="button"
+                    onClick={() => onFilterTabChange && onFilterTabChange(tabVal)}
                     className={cn(
-                      "px-3 py-1 rounded-md text-xs font-medium transition-all cursor-pointer whitespace-nowrap shrink-0",
+                      "px-2.5 sm:px-3 py-1 rounded-md text-[11px] sm:text-xs font-medium transition-all cursor-pointer whitespace-nowrap shrink-0",
                       isActive
-                        ? "bg-white dark:bg-zinc-800 text-gray-900 dark:text-zinc-100 shadow-2xs font-semibold"
+                        ? "bg-white dark:bg-zinc-800 text-primary border border-primary/25 shadow-2xs font-semibold"
                         : "text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-zinc-200"
                     )}
                   >
@@ -75,11 +78,11 @@ export function TableToolbar({ title, subtitle, totalCount, searchable = false, 
                 );
               })}
             </div>
-          ) : <div />}
+          ) : null}
 
           {searchable && (
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full md:w-auto min-w-0">
-              <div className="relative w-full md:w-72 min-w-0">
+            <div className="flex flex-row items-center gap-2 w-full md:w-auto min-w-0">
+              <div className="relative flex-1 md:w-72 min-w-0">
                 <div className="relative flex items-center w-full">
                   <Search className="absolute left-3 h-3.5 w-3.5 text-gray-400 dark:text-zinc-500 pointer-events-none" />
                   <input
@@ -101,7 +104,7 @@ export function TableToolbar({ title, subtitle, totalCount, searchable = false, 
                 </div>
               </div>
               {searchActions && (
-                <div className="w-full sm:w-auto min-w-0">
+                <div className="shrink-0 min-w-0">
                   {searchActions}
                 </div>
               )}

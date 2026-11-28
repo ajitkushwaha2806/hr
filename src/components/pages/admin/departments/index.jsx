@@ -58,7 +58,8 @@ export default function DepartmentsManagement() {
   };
 
   return (
-    <div className="min-h-screen bg-white rounded-2xl m-2 sm:m-4 dark:bg-zinc-950 p-3.5 sm:p-5 lg:p-6 space-y-5 pb-24 sm:pb-8">
+    <div className="flex flex-col m-0 sm:m-4 min-w-0 pb-3 sm:pb-6">
+      <div className="bg-white dark:bg-zinc-900 p-2.5 sm:p-5 rounded-none sm:rounded-md border-y sm:border border-border/40 shadow-xs min-w-0 space-y-4">
       <DepartmentsHeader
         totalCount={departments.length}
         onOpenCreateModal={handleOpenCreateModal}
@@ -67,7 +68,7 @@ export default function DepartmentsManagement() {
       {isLoading ? (
         <DepartmentsSkeleton />
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-4">
           {/* Empty State when no departments exist at all */}
           {departments.length === 0 && (
             <DepartmentsEmptyState onOpenCreateModal={handleOpenCreateModal} />
@@ -75,7 +76,7 @@ export default function DepartmentsManagement() {
 
           {/* Department Cards Grid */}
           {departments.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
               {departments.map((dept) => (
                 <DepartmentCard
                   key={dept._id}
@@ -90,13 +91,13 @@ export default function DepartmentsManagement() {
               <button
                 type="button"
                 onClick={handleOpenCreateModal}
-                className="min-h-[140px] sm:min-h-[200px] rounded-2xl border-2 border-dashed border-border/80 hover:border-primary/50 bg-slate-50/40 dark:bg-zinc-900/40 hover:bg-primary/5 p-5 flex flex-col items-center justify-center text-center gap-2 transition-all duration-200 cursor-pointer group shadow-2xs"
+                className="min-h-[120px] sm:min-h-[180px] rounded-md border-2 border-dashed border-border/80 hover:border-primary/50 bg-muted/20 hover:bg-primary/5 p-4 flex flex-col items-center justify-center text-center gap-2 transition-all duration-200 cursor-pointer group"
               >
-                <div className="size-10 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center justify-center group-hover:scale-110 transition-transform shadow-2xs">
-                  <Plus className="size-5" />
+                <div className="size-9 rounded-md bg-primary/10 text-primary border border-primary/20 flex items-center justify-center group-hover:scale-105 transition-transform">
+                  <Plus className="size-4.5" />
                 </div>
                 <div>
-                  <span className="font-bold text-sm text-foreground block">
+                  <span className="font-semibold text-xs sm:text-sm text-foreground block">
                     Add New Department
                   </span>
                 </div>
@@ -105,6 +106,7 @@ export default function DepartmentsManagement() {
           )}
         </div>
       )}
+      </div>
 
       {/* Edit / Create Modal */}
       <DepartmentModal

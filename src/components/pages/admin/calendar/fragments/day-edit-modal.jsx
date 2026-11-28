@@ -10,7 +10,6 @@ import {
   Check,
   Loader2,
   CalendarDays,
-  Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -18,29 +17,23 @@ const DAY_TYPES = [
   {
     type: "WORKING_DAY",
     label: "Working Day",
-    subtext: "Employees punch in and follow standard shift rules.",
     icon: Briefcase,
-    color: "purple",
-    activeClass: "border-purple-600 bg-purple-50/60 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200 ring-2 ring-purple-600/20",
-    badgeClass: "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800",
+    activeClass: "border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-600/20",
+    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800",
   },
   {
     type: "WEEKLY_OFF",
     label: "Weekly Off",
-    subtext: "Designated weekly off (e.g., weekend). Employees are off without penalty.",
     icon: Coffee,
-    color: "amber",
-    activeClass: "border-amber-600 bg-amber-50/60 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 ring-2 ring-amber-600/20",
+    activeClass: "border-amber-600 bg-amber-50/70 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 ring-2 ring-amber-600/20",
     badgeClass: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800",
   },
   {
     type: "HOLIDAY",
-    label: "Official Holiday",
-    subtext: "Official organization paid holiday (e.g., Diwali, Independence Day).",
+    label: "Holiday",
     icon: Sparkles,
-    color: "emerald",
-    activeClass: "border-emerald-600 bg-emerald-50/60 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-600/20",
-    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800",
+    activeClass: "border-sky-600 bg-sky-50/70 dark:bg-sky-950/40 text-sky-900 dark:text-sky-200 ring-2 ring-sky-600/20",
+    badgeClass: "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800",
   },
 ];
 
@@ -103,107 +96,64 @@ export function DayEditModal({
         }
       }}
     >
-      <div className="relative w-full max-w-lg bg-card rounded-md border border-border shadow-2xl p-4 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+      <div className="relative w-full max-w-md bg-card rounded-md border border-border shadow-2xl p-4 sm:p-5 space-y-4 max-h-[92vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-border/60 pb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="size-9 rounded-md bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800 flex items-center justify-center shrink-0">
-              <CalendarDays className="size-4.5" />
+        <div className="flex items-center justify-between gap-3 border-b border-border/60 pb-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="size-8 rounded-md bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+              <CalendarDays className="size-4" />
             </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-bold text-foreground">
-                {formattedDate}
-              </h3>
-              <p className="text-xs text-muted-foreground">
-                Set company schedule and designate day status
-              </p>
-            </div>
+            <h3 className="text-sm sm:text-base font-bold text-foreground truncate">
+              {formattedDate}
+            </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
             disabled={isUpdating || isClearing}
             aria-label="Close modal"
-            className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
+            className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors shrink-0"
           >
-            <X className="size-4.5" />
+            <X className="size-4" />
           </button>
         </div>
 
-        {/* Current status banner */}
-        <div className="flex items-center justify-between p-2.5 rounded-md bg-muted/40 border border-border/60 text-xs">
-          <span className="text-muted-foreground font-medium flex items-center gap-1.5">
-            <Info className="size-3.5 text-primary" />
-            Current Status:
-          </span>
-          <div className="flex items-center gap-2">
-            <span
-              className={`px-2.5 py-0.5 rounded-full font-semibold border ${
-                day.type === "HOLIDAY"
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"
-                  : day.type === "WEEKLY_OFF"
-                  ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800"
-                  : "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800"
-              }`}
-            >
-              {day.title || (day.type === "HOLIDAY" ? "Holiday" : day.type === "WEEKLY_OFF" ? "Weekly Off" : "Working Day")}
-            </span>
-            {day.isCustom && (
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/20">
-                Custom Override
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Day Type Selector Cards */}
-        <div className="space-y-2">
-          <label className="text-xs font-bold text-foreground">
-            Select Day Classification:
-          </label>
-          <div className="grid grid-cols-1 gap-2">
-            {DAY_TYPES.map((dt) => {
-              const isSelected = selectedType === dt.type;
-              const IconComp = dt.icon;
-              return (
-                <button
-                  key={dt.type}
-                  type="button"
-                  onClick={() => handleTypeSelect(dt.type)}
-                  className={`text-left p-3 rounded-md border transition-all flex items-start gap-3 cursor-pointer ${
-                    isSelected
-                      ? dt.activeClass
-                      : "border-border/70 hover:border-border hover:bg-muted/30 bg-background"
-                  }`}
+        {/* Day Type Selector */}
+        <div className="grid grid-cols-3 gap-2">
+          {DAY_TYPES.map((dt) => {
+            const isSelected = selectedType === dt.type;
+            const IconComp = dt.icon;
+            return (
+              <button
+                key={dt.type}
+                type="button"
+                onClick={() => handleTypeSelect(dt.type)}
+                className={`relative p-2.5 rounded-md border transition-all flex flex-col items-center justify-center gap-1.5 text-center cursor-pointer ${
+                  isSelected
+                    ? dt.activeClass
+                    : "border-border/70 hover:border-border hover:bg-muted/30 bg-background"
+                }`}
+              >
+                {isSelected && (
+                  <span className="absolute top-1.5 right-1.5 size-3.5 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
+                    <Check className="size-2 stroke-[3]" />
+                  </span>
+                )}
+                <div
+                  className={`size-8 rounded-md flex items-center justify-center border ${dt.badgeClass}`}
                 >
-                  <div
-                    className={`size-8 rounded-md flex items-center justify-center shrink-0 border mt-0.5 ${dt.badgeClass}`}
-                  >
-                    <IconComp className="size-4" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold">{dt.label}</span>
-                      {isSelected && (
-                        <span className="size-4 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
-                          <Check className="size-2.5 stroke-[3]" />
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">
-                      {dt.subtext}
-                    </p>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+                  <IconComp className="size-4" />
+                </div>
+                <span className="text-[11px] font-bold leading-tight">{dt.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Title Input */}
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-foreground">
-            Day Title / Occasion:
+          <label className="text-xs font-semibold text-foreground block">
+            Title
           </label>
           <input
             type="text"
@@ -211,26 +161,26 @@ export function DayEditModal({
             onChange={(e) => setTitle(e.target.value)}
             placeholder={
               selectedType === "HOLIDAY"
-                ? "e.g., Diwali, Independence Day, Christmas"
+                ? "e.g. Diwali, Independence Day"
                 : selectedType === "WEEKLY_OFF"
-                ? "e.g., Weekly Off, Alternate Saturday"
-                : "e.g., Working Day, Compensatory Working Day"
+                ? "e.g. Weekly Off"
+                : "e.g. Working Day"
             }
-            className="w-full h-9 px-3 text-xs rounded-md bg-background border border-border/80 text-foreground placeholder:text-muted-foreground/60 shadow-2xs focus:outline-hidden focus:ring-1 focus:ring-primary/40"
+            className="w-full h-10 px-3 text-xs rounded-md bg-background border border-border/80 text-foreground placeholder:text-muted-foreground/60 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
         </div>
 
         {/* Description / Note */}
         <div className="space-y-1.5">
-          <label className="text-xs font-bold text-foreground">
-            Description or Note (Optional):
+          <label className="text-xs font-semibold text-foreground block">
+            Note <span className="font-normal text-muted-foreground">(Optional)</span>
           </label>
           <textarea
             rows={2}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Add internal note or holiday notice for employees..."
-            className="w-full p-2.5 text-xs rounded-md bg-background border border-border/80 text-foreground placeholder:text-muted-foreground/60 shadow-2xs focus:outline-hidden focus:ring-1 focus:ring-primary/40 resize-none"
+            placeholder="Optional note..."
+            className="w-full p-2.5 text-xs rounded-md bg-background border border-border/80 text-foreground placeholder:text-muted-foreground/60 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/20 resize-none"
           />
         </div>
 

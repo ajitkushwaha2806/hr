@@ -149,7 +149,7 @@ export function AttendanceLogTable({
       case "ABSENT":
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-400">
-            <span className="size-1.5 rounded-full bg-rose-500" /> Absent (2x LOP)
+            <span className="size-1.5 rounded-full bg-rose-500" /> Absent
           </span>
         );
       case "NOT_MARKED":
@@ -169,7 +169,7 @@ export function AttendanceLogTable({
     if (d.status === "ABSENT" || d.isDoublePayLoss) {
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200/80 dark:border-rose-800/50 text-[10px] font-semibold">
-          <XCircle className="size-2.5" /> 2x Pay Loss (-2.0d)
+          <XCircle className="size-2.5" /> Absent (-1.0d)
         </span>
       );
     }
@@ -680,7 +680,7 @@ export function AttendanceLogTable({
                       <span className="font-semibold text-amber-600">Half Day</span> — Shift (0.5d)
                     </SelectItem>
                     <SelectItem value="ABSENT" className="text-xs">
-                      <span className="font-semibold text-rose-600">Absent</span> — Unapproved (2x LOP Penalty)
+                      <span className="font-semibold text-rose-600">Absent</span> — 1x LOP
                     </SelectItem>
                     <SelectItem value="CASUAL_LEAVE" className="text-xs">
                       <span className="font-semibold text-sky-600">Casual Leave</span> — Paid Leave (1.0d)

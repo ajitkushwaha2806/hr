@@ -13,7 +13,7 @@ export function getAppBaseUrl() {
   if (envUrl) {
     return envUrl.replace(/\/+$/, "");
   }
-  return "https://truehr.magicscale.in";
+  return "https://hrbook.in";
 }
 
 export function getEmailConfig() {
@@ -32,11 +32,11 @@ export function getEmailConfig() {
   const from =
     process.env.EMAIL_FROM ||
     process.env.SMTP_FROM ||
-    (user ? `"TrueHR" <${user}>` : `"TrueHR" <truehr.payroll@gmail.com>`);
+    (user ? `"HrBook.in" <${user}>` : `"HrBook.in" <support@hrbook.in>`);
 
   const supportEmail =
     process.env.SUPPORT_EMAIL ||
-    (user || "truehr.payroll@gmail.com");
+    (user || "support@hrbook.in");
 
   const hasCredentials = Boolean(user && pass);
 
@@ -92,7 +92,7 @@ export function getTransporter() {
       isMock: true,
       sendMail: async (mailOptions) => {
         const timestamp = new Date().toISOString();
-        console.log(`\n================== [TRUEHR EMAIL SERVICE (DEV PREVIEW)] ==================`);
+        console.log(`\n================== [HRBOOK.IN EMAIL SERVICE (DEV PREVIEW)] ==================`);
         console.log(`⏰ Timestamp: ${timestamp}`);
         console.log(`📤 From:      ${mailOptions.from || config.from}`);
         console.log(`📥 To:        ${mailOptions.to}`);
@@ -110,7 +110,7 @@ export function getTransporter() {
         return {
           accepted: [mailOptions.to],
           rejected: [],
-          messageId: `<mock-${Date.now()}@truehr.dev>`,
+          messageId: `<mock-${Date.now()}@hrbook.in>`,
           response: "250 Mock Email logged successfully",
           isMock: true,
         };

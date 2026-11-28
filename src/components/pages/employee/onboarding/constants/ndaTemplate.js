@@ -1,10 +1,10 @@
 /**
  * Centralized Professional NDA Legal Template & Configuration
- * Modeled after Magic Scale Restaurant Consultant / trueHR Corporate Agreement Architecture.
+ * Modeled after HrBook.in Corporate Agreement Architecture.
  */
 
 export const NDA_THEME = {
-  primary: "#1b1cfe",
+  primary: "#ec694b",
   fontFamily: "Poppins",
 };
 
@@ -145,7 +145,7 @@ export function getAgreementData({ formData = {}, organization = null, companyDe
     organization?.logo ||
     (companyDetails?.logo && companyDetails.logo !== "/assets/icons/logo.png" ? companyDetails.logo : null) ||
     companyDetails?.logo ||
-    "/assets/icons/logo.png";
+    "/assets/icons/hrbook-logo.png?v=2";
 
   const company = {
     name: companyDetails?.name || organization?.name || "Magic Scale Restaurant Consultant",

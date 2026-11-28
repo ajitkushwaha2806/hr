@@ -1,6 +1,6 @@
 import { StyleSheet } from "@react-pdf/renderer";
 
-export const PRIMARY = "#1b1cfe";
+export const PRIMARY = "#ec694b";
 
 export const styles = StyleSheet.create({
   page: {

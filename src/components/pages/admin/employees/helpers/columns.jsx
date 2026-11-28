@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { Asset } from "@/components/common/Asset";
-import { MoreHorizontal, Edit, Trash2, Mail, Phone, Landmark, Eye } from "lucide-react";
+import { MoreHorizontal, Edit, Trash2, Mail, Phone, Landmark, Eye, FileText, Calculator } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmployeeStatusBadge, DepartmentBadge, EmploymentTypeBadge, TeamLeadBadge } from "./badges";
 import {
@@ -13,7 +13,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 
-export const getEmployeeColumns = ({ onEdit, onDelete, basePath = "/admin/employees", allowEdit = true }) => [
+export const getEmployeeColumns = ({ onEdit, onDelete, onOfferLetter, onPayslip, basePath = "/admin/employees", allowEdit = true }) => [
   {
     key: "employee",
     header: "Employee",
@@ -178,6 +178,24 @@ export const getEmployeeColumns = ({ onEdit, onDelete, basePath = "/admin/employ
               </Link>
             }
           />
+          {onOfferLetter && (
+            <DropdownMenuItem
+              onClick={() => onOfferLetter?.(row)}
+              className="flex items-center gap-2 cursor-pointer text-xs font-medium py-1.5 text-blue-600 dark:text-blue-400"
+            >
+              <FileText className="size-3.5" />
+              <span>Offer Letter</span>
+            </DropdownMenuItem>
+          )}
+          {onPayslip && (
+            <DropdownMenuItem
+              onClick={() => onPayslip?.(row)}
+              className="flex items-center gap-2 cursor-pointer text-xs font-medium py-1.5 text-indigo-600 dark:text-indigo-400"
+            >
+              <Calculator className="size-3.5" />
+              <span>Generate Payslip</span>
+            </DropdownMenuItem>
+          )}
           {allowEdit && (
             <>
               <DropdownMenuItem

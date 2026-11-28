@@ -59,6 +59,16 @@ const OfficeLocationSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    companyEmail: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    companyTagline: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     companyAddress: {
       type: String,
       default: "",
@@ -74,6 +84,16 @@ const OfficeLocationSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    taxId: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    cin: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     companyRepresentative: {
       type: String,
       default: "",
@@ -84,10 +104,179 @@ const OfficeLocationSchema = new mongoose.Schema(
       default: "Authorized Signatory",
       trim: true,
     },
+    signatoryCity: {
+      type: String,
+      default: "",
+      trim: true,
+    },
     companyLogo: {
       type: String,
       default: "",
       trim: true,
+    },
+    // Statutory & Tax Compliance IDs
+    companyPan: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    companyTan: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    pfCode: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    esicCode: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    ptRegNumber: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    msmeUdyam: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    // Signatory & Seal / Stamp Details
+    signatoryEmail: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    signatoryPhone: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    signatureImage: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    companyStamp: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    // Corporate Disbursing Bank Details (For Payslips & Salary Advice)
+    disbursingBankName: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    disbursingAccountNumber: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    disbursingIfsc: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    disbursingBranch: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    // Policy & Document Defaults
+    standardProbationMonths: {
+      type: Number,
+      default: 3,
+    },
+    standardNoticePeriodDays: {
+      type: Number,
+      default: 30,
+    },
+    standardWeeklyWorkingHours: {
+      type: Number,
+      default: 45,
+    },
+    standardPayCycle: {
+      type: String,
+      default: "Monthly (1st to 30th/31st)",
+      trim: true,
+    },
+    governingLawCity: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    appraisalFrequency: {
+      type: String,
+      default: "Annual",
+      trim: true,
+    },
+    halfDayHours: {
+      type: Number,
+      default: 4.5,
+      min: 1,
+      max: 12,
+    },
+    fullDayHours: {
+      type: Number,
+      default: 8.0,
+      min: 2,
+      max: 16,
+    },
+    weeklyOffDays: {
+      type: [String],
+      default: ["Saturday", "Sunday"],
+    },
+    requireLiveness: {
+      type: Boolean,
+      default: true,
+    },
+    salaryStructure: {
+      mode: {
+        type: String,
+        enum: ["simple", "custom"],
+        default: "custom",
+      },
+      earnings: {
+        type: [
+          {
+            label: { type: String, required: true, trim: true },
+            calcType: { type: String, enum: ["percent", "fixed"], default: "percent" },
+            value: { type: Number, default: 0 },
+            enabled: { type: Boolean, default: true },
+          },
+        ],
+        default: [
+          { label: "Basic Salary", calcType: "percent", value: 50, enabled: true },
+          { label: "HRA", calcType: "percent", value: 20, enabled: true },
+          { label: "Special Allowance", calcType: "percent", value: 30, enabled: true },
+        ],
+      },
+      deductions: {
+        type: [
+          {
+            label: { type: String, required: true, trim: true },
+            calcType: { type: String, enum: ["percent", "fixed"], default: "fixed" },
+            value: { type: Number, default: 0 },
+            enabled: { type: Boolean, default: true },
+          },
+        ],
+        default: [],
+      },
+      enablePf: { type: Boolean, default: true },
+      enablePt: { type: Boolean, default: true },
+      enableTds: { type: Boolean, default: false },
+    },
+    strictGeofence: {
+      type: Boolean,
+      default: true,
     },
     isActive: {
       type: Boolean,

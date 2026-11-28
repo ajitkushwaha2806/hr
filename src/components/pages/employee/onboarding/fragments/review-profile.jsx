@@ -16,11 +16,11 @@ export default function ReviewProfile({ user, employee, organization }) {
 
   return (
     <main className="flex-1 w-full px-6 sm:px-10 lg:px-16 py-8 space-y-8">
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-zinc-900 via-neutral-900 to-zinc-950 p-8 sm:p-12 text-white border border-zinc-800 shadow-xl">
+      <div className="relative overflow-hidden rounded-md bg-gradient-to-r from-zinc-900 via-neutral-900 to-zinc-950 p-8 sm:p-12 text-white border border-zinc-800 shadow-xl">
         <div className="absolute top-0 right-0 -mr-20 -mt-20 size-80 rounded-full bg-primary/20 blur-3xl pointer-events-none" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-5">
-            <div className="size-18 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shrink-0 shadow-inner">
+            <div className="size-18 rounded-md bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shrink-0 shadow-inner">
               <CheckCircle2 className="size-10 text-emerald-400" />
             </div>
             <div>
@@ -45,7 +45,7 @@ export default function ReviewProfile({ user, employee, organization }) {
           <div className="flex items-center gap-3 shrink-0">
             <Button
               onClick={() => router.push("/employee/dashboard")}
-              className="h-11 px-6 rounded-xl font-bold text-xs gap-2 shadow-md bg-primary hover:bg-primary/90 text-white cursor-pointer"
+              className="h-11 px-6 rounded-md font-bold text-xs gap-2 shadow-md bg-primary hover:bg-primary/90 text-white cursor-pointer"
             >
               <span>Go to Dashboard</span>
               <ArrowRight className="size-4" />
@@ -56,9 +56,9 @@ export default function ReviewProfile({ user, employee, organization }) {
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
         {/* Identity & Contact */}
-        <div className="bg-white dark:bg-zinc-900 p-6 rounded-3xl border border-border/50 shadow-xs space-y-4">
+        <div className="bg-white dark:bg-zinc-900 p-6 rounded-md border border-border/50 shadow-xs space-y-4">
           <div className="flex items-center gap-3 border-b border-border/40 pb-3">
-            <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
+            <div className="size-10 rounded-md bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
               <User className="size-5" />
             </div>
             <div>
@@ -87,9 +87,9 @@ export default function ReviewProfile({ user, employee, organization }) {
         </div>
 
         {/* Role & Team */}
-        <div className="bg-white dark:bg-zinc-900 p-6 rounded-3xl border border-border/50 shadow-xs space-y-4">
+        <div className="bg-white dark:bg-zinc-900 p-6 rounded-md border border-border/50 shadow-xs space-y-4">
           <div className="flex items-center gap-3 border-b border-border/40 pb-3">
-            <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
+            <div className="size-10 rounded-md bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
               <Briefcase className="size-5" />
             </div>
             <div>
@@ -118,9 +118,9 @@ export default function ReviewProfile({ user, employee, organization }) {
         </div>
 
         {/* Residences & Emergency */}
-        <div className="bg-white dark:bg-zinc-900 p-6 rounded-3xl border border-border/50 shadow-xs space-y-4">
+        <div className="bg-white dark:bg-zinc-900 p-6 rounded-md border border-border/50 shadow-xs space-y-4">
           <div className="flex items-center gap-3 border-b border-border/40 pb-3">
-            <div className="size-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold text-sm">
+            <div className="size-10 rounded-md bg-blue-500/10 text-blue-500 flex items-center justify-center font-bold text-sm">
               <MapPin className="size-5" />
             </div>
             <div>
@@ -162,9 +162,9 @@ export default function ReviewProfile({ user, employee, organization }) {
         </div>
 
         {/* Identity & Verification */}
-        <div className="bg-white dark:bg-zinc-900 p-6 rounded-3xl border border-border/50 shadow-xs space-y-4">
+        <div className="bg-white dark:bg-zinc-900 p-6 rounded-md border border-border/50 shadow-xs space-y-4">
           <div className="flex items-center gap-3 border-b border-border/40 pb-3">
-            <div className="size-10 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-bold text-sm">
+            <div className="size-10 rounded-md bg-emerald-500/10 text-emerald-500 flex items-center justify-center font-bold text-sm">
               <Shield className="size-5" />
             </div>
             <div>

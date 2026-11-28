@@ -5,8 +5,11 @@ export function AppClerkProvider({ children }) {
   return (
     <ClerkProvider
       appearance={{
+        variables: {
+          colorPrimary: "#059669",
+        },
         layout: {
-          logoImageUrl: "/assets/icons/logo.png",
+          logoImageUrl: "/assets/icons/hrbook-logo.png?v=3",
           logoPlacement: "inside",
         },
       }}

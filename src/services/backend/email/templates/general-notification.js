@@ -83,7 +83,7 @@ export const generalNotificationTemplate = {
 
     return baseEmailLayout({
       title: headline || "HR Notification",
-      preheader: message ? message.slice(0, 100) : "Important notification from TrueHR.",
+      preheader: message ? message.slice(0, 100) : "Important notification from HrBook.in.",
       contentHtml,
     });
   },

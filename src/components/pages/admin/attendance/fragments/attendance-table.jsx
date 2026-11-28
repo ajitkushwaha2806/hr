@@ -22,10 +22,10 @@ function EmployeeAvatarCell({ emp }) {
           src={emp.avatar}
           alt={name}
           onError={() => setImgFailed(true)}
-          className="size-8 rounded-full object-cover border border-border/80 shrink-0 shadow-2xs"
+          className="size-8 rounded-md object-cover border border-border/80 shrink-0 shadow-2xs"
         />
       ) : (
-        <div className="size-8 rounded-full bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-[11px] shrink-0">
+        <div className="size-8 rounded-md bg-primary/10 text-primary border border-primary/20 flex items-center justify-center font-bold text-[11px] shrink-0">
           {initials}
         </div>
       )}

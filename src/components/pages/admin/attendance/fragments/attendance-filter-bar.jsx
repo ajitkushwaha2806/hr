@@ -15,7 +15,8 @@ export default function AttendanceFilterBar({
   const isToday = selectedDate === getTodayDateString();
 
   const handlePrevDay = () => {
-    if (onDateChange) onDateChange(shiftDateByDays(selectedDate, -1));
+    const prev = shiftDateByDays(selectedDate, -1);
+    if (prev >= "2026-01-01" && onDateChange) onDateChange(prev);
   };
 
   const handleNextDay = () => {
@@ -77,6 +78,8 @@ export default function AttendanceFilterBar({
           <div className="w-32 sm:w-36">
             <DatePicker
               value={selectedDate}
+              minYear={2026}
+              minDate={new Date(2026, 0, 1)}
               onChange={(newDate) => {
                 if (newDate && onDateChange) onDateChange(newDate);
               }}

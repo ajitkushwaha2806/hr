@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { Check, Clock, CheckCircle2, XCircle, X, RefreshCw } from "lucide-react";
+import { Check, Clock, CheckCircle2, XCircle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DataTable from "@/components/global/table";
@@ -355,7 +355,7 @@ export default function LeavesManagement() {
                 size="sm"
                 disabled={isProcessing}
                 onClick={() => handleApprove(reqId)}
-                className="h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer shadow-2xs gap-1.5"
+                className="h-8 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer shadow-2xs gap-1.5"
               >
                 <Check className="size-3.5" />
                 <span>Approve</span>
@@ -365,7 +365,7 @@ export default function LeavesManagement() {
                 size="sm"
                 disabled={isProcessing}
                 onClick={() => handleOpenRejectModal(req)}
-                className="h-8 rounded-lg border-rose-500/40 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 text-xs font-semibold cursor-pointer shadow-2xs gap-1.5"
+                className="h-8 rounded-md border-rose-500/40 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 text-xs font-semibold cursor-pointer shadow-2xs gap-1.5"
               >
                 <X className="size-3.5" />
                 <span>Reject</span>
@@ -384,33 +384,19 @@ export default function LeavesManagement() {
   );
 
   return (
-    <div className="flex flex-col m-2 sm:m-4 space-y-4 sm:space-y-6 min-w-0 pb-24 sm:pb-8">
-      <div className="bg-white dark:bg-zinc-900 p-3 sm:p-5 rounded-xl border border-border/40 shadow-xs">
+    <div className="flex flex-col m-0 sm:m-4 space-y-4 sm:space-y-6 min-w-0 pb-3 sm:pb-6">
+      <div className="bg-white dark:bg-zinc-900 p-2.5 sm:p-5 rounded-none sm:rounded-md border-y sm:border border-border/40 shadow-xs min-w-0">
         <DataTable
-          title="Leave Records"
-          subtitle="Review, approve, and track employee leave applications"
           columns={columns}
           data={filteredRequests}
           isLoading={isLoading}
           searchable
-          searchPlaceholder="Search by name, department, leave type, reason..."
+          searchPlaceholder="Search name, dept, type..."
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           filterTabs={filterTabs}
           activeFilterTab={statusFilter}
           onFilterTabChange={setStatusFilter}
-          actions={
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => fetchLeaves(true)}
-              disabled={isLoading}
-              className="size-8.5 rounded-md border-border/60 shadow-2xs cursor-pointer flex items-center justify-center shrink-0"
-              title="Refresh leave records"
-            >
-              <RefreshCw className={`size-3.5 ${isLoading ? "animate-spin text-primary" : ""}`} />
-            </Button>
-          }
           searchActions={
             <div className="w-auto shrink-0">
               <Select value={typeFilter} onValueChange={setTypeFilter}>

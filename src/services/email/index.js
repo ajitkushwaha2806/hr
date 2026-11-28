@@ -1,5 +1,5 @@
 /**
- * Convenient Shortcut Export for TrueHR Email Service
+ * Convenient Shortcut Export for HrBook.in Email Service
  *
  * Usage:
  *   import { emailService, sendTemplateEmail, sendEmail } from "@/services/email";

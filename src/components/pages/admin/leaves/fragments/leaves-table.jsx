@@ -15,13 +15,13 @@ function EmployeeAvatar({ name, avatar, email }) {
         src={avatar}
         alt={name || "Employee"}
         onError={() => setHasError(true)}
-        className="size-8 rounded-full object-cover shrink-0 ring-1 ring-border shadow-2xs"
+        className="size-8 rounded-md object-cover shrink-0 ring-1 ring-border shadow-2xs"
       />
     );
   }
 
   return (
-    <div className="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0 border border-primary/20">
+    <div className="size-8 rounded-md bg-primary/10 text-primary flex items-center justify-center font-bold text-[11px] shrink-0 border border-primary/20">
       {initials}
     </div>
   );

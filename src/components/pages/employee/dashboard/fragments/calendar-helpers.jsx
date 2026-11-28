@@ -229,9 +229,9 @@ export function getStatusBadge(statusOrDay, customTitle, extra) {
 
     case "DOUBLE_PAY_LOSS":
       return (
-        <div className={`${baseBadgeClass} bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30`}>
+        <div className={`${baseBadgeClass} bg-rose-500/10 text-rose-700 dark:text-rose-300`}>
           <XCircle className="size-3 shrink-0 text-rose-600 dark:text-rose-400" />
-          <span className="truncate">{title && title !== "Working Day" ? title : "Absent (2x Pay Loss)"}</span>
+          <span className="truncate">{title && title !== "Working Day" ? title : "Absent"}</span>
         </div>
       );
 
@@ -287,10 +287,11 @@ export function getStatusBadge(statusOrDay, customTitle, extra) {
       );
 
     case "WORKING_DAY":
-      if (isCustom && title && title !== "Working Day") {
+      if ((isCustom && title && title !== "Working Day") || extra?.showWorkingDay) {
         return (
-          <div className={`${baseBadgeClass} border border-border/60 text-muted-foreground`}>
-            <span className="truncate">{title}</span>
+          <div className={`${baseBadgeClass} bg-emerald-500/10 text-emerald-700 dark:text-emerald-300`}>
+            <CheckCircle2 className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <span className="truncate">{title && title !== "Working Day" ? title : "Working"}</span>
           </div>
         );
       }

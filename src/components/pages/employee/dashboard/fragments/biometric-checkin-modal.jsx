@@ -3,7 +3,7 @@ import axios from "axios";
 import { createPortal } from "react-dom";
 import { AttendanceService } from "@/services/frontend/attendance";
 import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react";
-import { X, MapPin, Camera, CheckCircle2, AlertTriangle, RefreshCw, Sparkles, ShieldAlert, VideoOff, Eye } from "lucide-react";
+import { X, Camera, CheckCircle2, AlertTriangle, RefreshCw, ShieldAlert, VideoOff, Eye } from "lucide-react";
 
 const emptySubscribe = () => () => {};
 
@@ -492,7 +492,6 @@ export default function BiometricCheckInModal({
 
   if (!isOpen || !mounted) return null;
 
-  const allowedRadius = officeLocation?.radiusMeters || 200;
   const isOutside = locationStatus === "OUTSIDE";
 
   return createPortal(
@@ -715,17 +714,6 @@ export default function BiometricCheckInModal({
               )}
             </div>
           )}
-
-          <div className="text-[10.5px] sm:text-[11px] text-muted-foreground flex flex-wrap items-center justify-between gap-1.5 px-1 shrink-0">
-            <span className="flex items-center gap-1 truncate max-w-[200px] sm:max-w-none">
-              <MapPin className="w-3 h-3 text-muted-foreground shrink-0" />
-              Office: {officeLocation?.officeName || "Headquarters"} ({allowedRadius}m radius)
-            </span>
-            <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 shrink-0">
-              <Sparkles className="w-3 h-3 shrink-0" />
-              Anti-Spoof Liveness Verified
-            </span>
-          </div>
         </div>
 
         <div className="flex items-center justify-end gap-2.5 sm:gap-3 px-4 sm:px-5 py-3.5 sm:py-3.5 border-t border-border bg-card shrink-0 pb-6 sm:pb-3.5">

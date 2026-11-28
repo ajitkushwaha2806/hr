@@ -9,7 +9,7 @@ import {
 } from "./templates/index.js";
 
 /**
- * Universal Email Service for TrueHR
+ * Universal Email Service for HrBook.in
  */
 export const emailService = {
   /**

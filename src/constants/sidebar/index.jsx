@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, Building2, Clock, CalendarDays, Calendar, ShieldCheck, User, Sparkles } from "lucide-react";
+import { LayoutDashboard, Users, Building2, Clock, CalendarDays, Calendar, ShieldCheck, User, Sparkles, Settings, Wallet, Banknote, Mail } from "lucide-react";
 
 export const EMPLOYEE_SIDEBAR_CONFIG = {
   portal: "employee",
@@ -28,6 +28,11 @@ export const EMPLOYEE_SIDEBAR_CONFIG = {
         title: "My Leaves",
         url: "/employee/leaves",
         icon: <CalendarDays />,
+      },
+      {
+        title: "Salary Advance",
+        url: "/employee/advances",
+        icon: <Banknote />,
       },
       {
         title: "My Profile",
@@ -63,7 +68,7 @@ export const ADMIN_SIDEBAR_CONFIG = {
     title: "ADMINISTRATION",
     items: [
       {
-        title: "Admin Dashboard",
+        title: "Dashboard",
         url: "/admin/dashboard",
         icon: <LayoutDashboard />,
       },
@@ -71,6 +76,11 @@ export const ADMIN_SIDEBAR_CONFIG = {
         title: "Employees",
         url: "/admin/employees",
         icon: <Users />,
+      },
+      {
+        title: "Members",
+        url: "/admin/members",
+        icon: <Mail />,
       },
       {
         title: "Departments",
@@ -83,7 +93,7 @@ export const ADMIN_SIDEBAR_CONFIG = {
         icon: <Clock />,
       },
       {
-        title: "Company Calendar",
+        title: "Calendar",
         url: "/admin/calendar",
         icon: <Calendar />,
       },
@@ -92,9 +102,29 @@ export const ADMIN_SIDEBAR_CONFIG = {
         url: "/admin/leaves",
         icon: <CalendarDays />,
       },
+      {
+        title: "Salary Advances",
+        url: "/admin/advances",
+        icon: <Banknote />,
+      },
+      {
+        title: "Payroll",
+        url: "/admin/payroll",
+        icon: <Wallet />,
+      },
+      {
+        title: "Settings",
+        url: "/admin/settings",
+        icon: <Settings />,
+      },
     ],
   },
   navUserItems: [
+    {
+      title: "Settings",
+      url: "/admin/settings",
+      icon: <Settings />,
+    },
     {
       title: "Privacy Policy",
       url: "/privacy-policy",

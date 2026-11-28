@@ -9,10 +9,10 @@ import FaceCaptureCard from "@/components/ui/face-capture-card";
 
 export default function Step1Personal({ formData, handleChange, errors = {} }) {
   return (
-    <div className="space-y-8">
+    <div className="space-y-4 sm:space-y-5 pt-1">
 
       {/* Name fields */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
         <FloatingField
           id="firstName"
           label="First Name *"
@@ -35,7 +35,7 @@ export default function Step1Personal({ formData, handleChange, errors = {} }) {
       </div>
 
       {/* Contact info */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
         <FloatingField
           id="email"
           label="Email Address (Registered) *"
@@ -55,7 +55,7 @@ export default function Step1Personal({ formData, handleChange, errors = {} }) {
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
         <FloatingRadioGroup
           label="Gender"
           icon={User}
