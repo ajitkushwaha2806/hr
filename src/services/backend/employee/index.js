@@ -29,9 +29,16 @@ export class EmployeeService {
       ];
     }
 
-    // Role-based scoping: If caller is a Team Lead (and not full Admin), restrict to their managed team
-    if (callerContext?.isTeamLead && !callerContext?.isAdmin && Array.isArray(callerContext?.managedEmployeeIds)) {
-      query._id = { $in: callerContext.managedEmployeeIds };
+    // Role-based scoping: Team Leads only see their managed team; regular employees only see themselves
+    if (callerContext && !callerContext.isAdmin) {
+      if (callerContext.isTeamLead) {
+        const managedIds = Array.isArray(callerContext.managedEmployeeIds)
+          ? callerContext.managedEmployeeIds
+          : [];
+        query._id = { $in: managedIds };
+      } else {
+        query._id = callerContext.employeeId || null;
+      }
     }
 
     if (status && status !== "all") {

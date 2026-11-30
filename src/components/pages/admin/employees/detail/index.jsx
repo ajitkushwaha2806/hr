@@ -17,8 +17,9 @@ import {
   Calculator,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Asset } from "@/components/common/Asset";
-import { EmployeeStatusBadge, DepartmentBadge, EmploymentTypeBadge, TeamLeadBadge } from "../helpers/badges";
+import { EmployeeStatusBadge, EmployeeStatusSelect, DepartmentBadge, EmploymentTypeBadge, TeamLeadBadge } from "../helpers/badges";
 import { EmployeeFormSheet } from "../fragments";
 import { useEmployeeDetail } from "@/store/hooks/useEmployee";
 import {
@@ -126,16 +127,57 @@ export default function EmployeeDetailView({
     }
   };
 
-  // Loading skeleton
+  // Loading skeleton matching full detail layout
   if (isLoadingEmployee) {
     return (
-      <div className="flex flex-col m-2 sm:m-4 space-y-6 min-w-0 pb-3 sm:pb-6 animate-pulse">
-        <div className="h-8 w-40 bg-muted/60 rounded-md" />
-        <div className="h-44 bg-card rounded-md border border-border/60 p-6" />
-        <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="h-24 bg-card rounded-md border border-border/60" />
-          ))}
+      <div className="flex flex-col p-3 sm:p-4 space-y-3 sm:space-y-4 min-w-0 pb-4">
+        <div className="bg-white dark:bg-zinc-900 border border-border/50 rounded-md px-3 py-2.5 sm:px-4 flex items-center justify-between gap-3">
+          <Skeleton className="h-8 w-24 rounded-md" />
+          <div className="flex items-center gap-1.5">
+            <Skeleton className="h-8 w-9 sm:w-24 rounded-md" />
+            <Skeleton className="h-8 w-9 sm:w-20 rounded-md" />
+            <Skeleton className="h-8 w-9 sm:w-24 rounded-md" />
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-zinc-900 border border-border/50 rounded-md p-3.5 sm:p-5 space-y-4">
+          <div className="flex items-start gap-3">
+            <Skeleton className="size-14 sm:size-16 rounded-md shrink-0" />
+            <div className="flex-1 space-y-2">
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-5 w-36 rounded-md" />
+                <Skeleton className="h-5 w-16 rounded-md" />
+              </div>
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-5 w-20 rounded-md" />
+                <Skeleton className="h-5 w-28 rounded-md" />
+              </div>
+              <Skeleton className="h-4 w-48 rounded-md" />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/40">
+            <Skeleton className="h-9 w-40 rounded-md" />
+            <Skeleton className="h-9 w-28 rounded-md" />
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+            {[...Array(4)].map((_, i) => (
+              <div
+                key={i}
+                className="rounded-md border border-border/50 bg-slate-50/60 dark:bg-zinc-800/30 p-3 space-y-2"
+              >
+                <div className="flex items-center justify-between">
+                  <Skeleton className="h-3 w-20 rounded" />
+                  <Skeleton className="size-4 rounded" />
+                </div>
+                <Skeleton className="h-6 w-14 rounded-md" />
+                <Skeleton className="h-3 w-24 rounded" />
+              </div>
+            ))}
+          </div>
+
+          <Skeleton className="h-64 w-full rounded-md" />
         </div>
       </div>
     );
@@ -169,9 +211,9 @@ export default function EmployeeDetailView({
   const fullName = `${employee.firstName || ""} ${employee.lastName || ""}`.trim() || employee.name;
 
   return (
-    <div className="flex flex-col m-2 sm:m-4 space-y-3 sm:space-y-4 min-w-0 pb-3 sm:pb-6">
+    <div className="flex flex-col p-3 sm:p-4 space-y-3 sm:space-y-4 min-w-0 pb-4">
       {/* Top Navigation & Action Bar */}
-      <div className="bg-card dark:bg-zinc-900 border border-border/80 rounded-md px-3 py-2 sm:px-4 sm:py-2.5 shadow-2xs flex items-center justify-between gap-3 min-w-0 transition-all">
+      <div className="bg-white dark:bg-zinc-900 border border-border/50 rounded-md px-3 py-2 sm:px-4 sm:py-2.5 shadow-2xs flex items-center justify-between gap-3 min-w-0 transition-all">
         {/* Left: Back Link & Breadcrumb */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <Link
@@ -244,7 +286,7 @@ export default function EmployeeDetailView({
       </div>
 
       {/* Hero Employee Profile Card */}
-      <div className="bg-card border border-border/60 rounded-md p-3 sm:p-5 shadow-xs space-y-3">
+      <div className="bg-white dark:bg-zinc-900 border border-border/50 rounded-md p-3.5 sm:p-5 shadow-xs space-y-3">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-3 sm:gap-5">
           {/* Avatar & Key Info */}
           <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -264,51 +306,64 @@ export default function EmployeeDetailView({
               )}
             </div>
 
-            <div className="space-y-1 min-w-0 flex-1">
-              {/* Row 1: Name, ID, Status & TL Badge */}
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <h1 className="text-base sm:text-lg font-bold text-foreground tracking-tight truncate">
-                  {fullName}
-                </h1>
-                <span className="font-mono text-[10px] sm:text-xs font-semibold px-1.5 py-0.5 rounded-md bg-muted/80 text-muted-foreground border border-border/50 shrink-0">
-                  {employee.employeeId}
-                </span>
-                <div className="shrink-0">
-                  <EmployeeStatusBadge status={employee.status || "Active"} />
-                </div>
-                {(employee.isTeamLead || employee.role === "TEAM_LEAD") && (
+            <div className="space-y-1.5 min-w-0 flex-1">
+              {/* Row 1: Name, Status & View More Toggle */}
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                  <h1 className="text-base sm:text-lg font-bold text-foreground tracking-tight truncate">
+                    {fullName}
+                  </h1>
                   <div className="shrink-0">
-                    <TeamLeadBadge />
+                    {allowEdit ? (
+                      <EmployeeStatusSelect
+                        status={employee.status || "Active"}
+                        disabled={isUpdatingEmployee}
+                        compact
+                        onChange={(nextStatus) => {
+                          if (nextStatus && nextStatus !== employee.status) {
+                            updateEmployee({ status: nextStatus });
+                          }
+                        }}
+                      />
+                    ) : (
+                      <EmployeeStatusBadge status={employee.status || "Active"} />
+                    )}
                   </div>
-                )}
-              </div>
+                </div>
 
-              {/* Row 2: Designation & Department */}
-              <div className="flex items-center gap-1.5 flex-wrap text-xs">
-                <span className="font-semibold text-xs text-foreground bg-muted/60 px-2 py-0.5 rounded-md truncate max-w-[170px] sm:max-w-none">
-                  {employee.designation || "No Designation"}
-                </span>
-                <DepartmentBadge department={employee.department || "General"} />
-              </div>
-
-              {/* Row 3: Compact Contact Strip & View More Toggle */}
-              <div className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground pt-0.5">
-                {employee.email && (
-                  <span className="inline-flex items-center gap-1 text-[11px] truncate max-w-[180px] sm:max-w-none text-muted-foreground">
-                    <Mail className="size-3 text-muted-foreground/70 shrink-0" />
-                    <span className="truncate">{employee.email}</span>
-                  </span>
-                )}
-                {/* View more toggle */}
                 <button
                   type="button"
                   onClick={() => setShowMoreDetails((prev) => !prev)}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:text-primary/80 transition-colors cursor-pointer select-none"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:text-primary/80 transition-colors cursor-pointer select-none shrink-0"
                 >
                   <span>{showMoreDetails ? "view less" : "view more..."}</span>
                   <ChevronDown className={`size-3 transition-transform duration-200 ${showMoreDetails ? "rotate-180" : ""}`} />
                 </button>
               </div>
+
+              {showMoreDetails && (
+                <div className="space-y-1.5 pt-0.5">
+                  <div className="flex items-center gap-1.5 flex-wrap text-xs">
+                    <span className="font-mono text-[10px] sm:text-xs font-semibold px-1.5 py-0.5 rounded-md bg-muted/80 text-muted-foreground border border-border/50 shrink-0">
+                      {employee.employeeId}
+                    </span>
+                    {(employee.isTeamLead || employee.role === "TEAM_LEAD") && (
+                      <TeamLeadBadge />
+                    )}
+                    <span className="font-semibold text-xs text-foreground bg-muted/60 px-2 py-0.5 rounded-md truncate max-w-[170px] sm:max-w-none">
+                      {employee.designation || "No Designation"}
+                    </span>
+                    <DepartmentBadge department={employee.department || "General"} />
+                  </div>
+
+                  {employee.email && (
+                    <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+                      <Mail className="size-3 text-muted-foreground/70 shrink-0" />
+                      <span className="truncate">{employee.email}</span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

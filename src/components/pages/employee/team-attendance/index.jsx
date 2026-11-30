@@ -16,8 +16,10 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
+import { Skeleton } from "@/components/ui/skeleton";
 import DataTable from "@/components/global/table";
 import { Asset } from "@/components/common/Asset";
+import { cn } from "@/lib/utils";
 import useNotification from "@/store/hooks/useNotification";
 import { AttendanceService } from "@/services/frontend/attendance";
 import {
@@ -39,6 +41,7 @@ export default function TeamAttendanceView() {
   const [logs, setLogs] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [selectedSelfieData, setSelectedSelfieData] = useState(null);
 
   const isToday = selectedDate === getTodayDateString();
@@ -108,10 +111,40 @@ export default function TeamAttendanceView() {
     setSelectedDate(getTodayDateString());
   };
 
-  const filteredLogs = useMemo(
+  const searchFilteredLogs = useMemo(
     () => filterAttendanceLogs(logs, searchQuery),
     [logs, searchQuery]
   );
+
+  const stats = useMemo(() => {
+    const total = searchFilteredLogs.length;
+    const absent = searchFilteredLogs.filter((l) => l.status === "ABSENT").length;
+    const inProgress = searchFilteredLogs.filter(
+      (l) => l.status !== "ABSENT" && l.checkIn?.time && !l.checkOut?.time
+    ).length;
+    const present = total - absent;
+    return { total, present, absent, inProgress };
+  }, [searchFilteredLogs]);
+
+  const filteredLogs = useMemo(() => {
+    if (statusFilter === "all") return searchFilteredLogs;
+    if (statusFilter === "ABSENT") {
+      return searchFilteredLogs.filter((l) => l.status === "ABSENT");
+    }
+    if (statusFilter === "IN_PROGRESS") {
+      return searchFilteredLogs.filter(
+        (l) => l.status !== "ABSENT" && l.checkIn?.time && !l.checkOut?.time
+      );
+    }
+    return searchFilteredLogs.filter((l) => l.status !== "ABSENT");
+  }, [searchFilteredLogs, statusFilter]);
+
+  const filterTabs = [
+    { value: "all", label: "All", count: stats.total },
+    { value: "PRESENT", label: "Present", count: stats.present },
+    { value: "IN_PROGRESS", label: "In Progress", count: stats.inProgress },
+    { value: "ABSENT", label: "Absent", count: stats.absent },
+  ];
 
   const columns = useMemo(
     () => [
@@ -534,151 +567,226 @@ export default function TeamAttendanceView() {
   }, []);
 
   return (
-    <div className="flex flex-col p-3 sm:p-4 space-y-4 sm:space-y-6 min-w-0 pb-24 sm:pb-8">
-      <div className="bg-white dark:bg-zinc-900 p-3 sm:p-5 rounded-md border border-border/40 shadow-xs">
-        <DataTable
-          columns={columns}
-          data={filteredLogs}
-          isLoading={isLoading}
-          toolbar={
-            <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 w-full min-w-0">
-              <div className="flex items-start justify-between gap-2 min-w-0">
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-sm sm:text-base font-semibold text-gray-900 dark:text-zinc-100 flex items-center gap-2 tracking-tight">
-                    <span className="truncate">Attendance Logs</span>
-                    <span className="inline-flex items-center shrink-0 rounded-md bg-gray-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-semibold text-gray-700 dark:text-zinc-300 border border-gray-200/60 dark:border-zinc-700/60">
-                      {filteredLogs.length}
-                    </span>
-                  </h3>
-                  <p className="text-[11px] sm:text-xs text-gray-500 dark:text-zinc-400 mt-0.5 truncate">
-                    Real-time employee check-in, check-out, and biometric logs
-                  </p>
-                </div>
-
-                {/* Mobile-only Logged + Refresh */}
-                <div className="flex sm:hidden items-center gap-1.5 shrink-0">
-                  <span className="inline-flex items-center gap-1 h-8 px-2 rounded-md bg-muted/60 border border-border/40 font-semibold text-[11px] text-muted-foreground shrink-0 whitespace-nowrap">
-                    <UserCheck className="size-3 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span className="text-foreground">{logs.length}</span>
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => fetchTeamAttendanceLogs(selectedDate, true)}
-                    disabled={isLoading}
-                    className="size-8 rounded-md border-border/60 shadow-2xs cursor-pointer flex items-center justify-center shrink-0"
-                    title="Refresh attendance logs"
-                  >
-                    <RefreshCw className={`size-3.5 ${isLoading ? "animate-spin text-primary" : ""}`} />
-                  </Button>
-                </div>
-              </div>
-
-              {/* Controls: Stacked cleanly on mobile, horizontal on sm+/xl+ */}
-              <div className="flex flex-col sm:flex-row sm:flex-wrap xl:flex-nowrap items-stretch sm:items-center gap-2 w-full xl:w-auto xl:justify-end min-w-0">
-                {/* Search Input */}
-                <div className="relative w-full sm:w-56 md:w-60 shrink-0">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400 dark:text-zinc-500 pointer-events-none" />
-                  <input
-                    type="text"
-                    placeholder="Search by employee, email..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full h-9 sm:h-8.5 pl-8.5 pr-8 text-xs bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-md text-gray-800 dark:text-zinc-200 placeholder:text-gray-400 dark:placeholder:text-zinc-500 shadow-2xs transition-all outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery("")}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
-                      title="Clear search"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  )}
-                </div>
-
-                {/* Date Switcher */}
-                <div className="flex items-center w-full sm:w-auto bg-muted/40 border border-border/80 rounded-md p-0.5 shadow-2xs min-w-0 h-9 sm:h-8.5">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleSetToday}
-                    className={`h-7 px-2.5 text-[11px] sm:text-xs font-semibold rounded cursor-pointer shrink-0 ${
-                      isToday
-                        ? "bg-primary/15 text-primary"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    Today
-                  </Button>
-
-                  <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0" />
-
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={handlePrevDay}
-                    className="size-7 p-0 rounded text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
-                    title="Previous Day"
-                  >
-                    <ChevronLeft className="size-3.5" />
-                  </Button>
-
-                  <div className="flex-1 sm:w-auto sm:min-w-[144px] min-w-0">
-                    <DatePicker
-                      value={selectedDate}
-                      minYear={2026}
-                      minDate={new Date(2026, 0, 1)}
-                      onChange={(newDate) => {
-                        if (newDate) handleDateChange(newDate);
-                      }}
-                      placeholder="Select date"
-                      className="h-7 border-0 shadow-none px-1.5 text-xs font-semibold hover:bg-muted/60 cursor-pointer w-full text-center whitespace-nowrap"
-                    />
-                  </div>
-
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={handleNextDay}
-                    className="size-7 p-0 rounded text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
-                    title="Next Day"
-                  >
-                    <ChevronRight className="size-3.5" />
-                  </Button>
-                </div>
-
-                {/* Desktop/Tablet Logged Count & Refresh */}
-                <div className="hidden sm:flex items-center gap-2 shrink-0">
-                  <span className="inline-flex items-center gap-1 h-8.5 px-2.5 rounded-md bg-muted/60 border border-border/40 font-semibold text-[11px] text-muted-foreground shrink-0 whitespace-nowrap">
-                    <UserCheck className="size-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <span className="text-foreground">{logs.length} Logged</span>
-                  </span>
-
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => fetchTeamAttendanceLogs(selectedDate, true)}
-                    disabled={isLoading}
-                    className="size-8.5 rounded-md border-border/60 shadow-2xs cursor-pointer flex items-center justify-center shrink-0"
-                    title="Refresh attendance logs"
-                  >
-                    <RefreshCw className={`size-3.5 ${isLoading ? "animate-spin text-primary" : ""}`} />
-                  </Button>
-                </div>
-              </div>
+    <div className="flex flex-col m-0 sm:m-4 min-w-0 pb-4">
+      <div className="bg-white dark:bg-zinc-900 p-3 sm:p-5 rounded-none sm:rounded-md border-y sm:border border-border/50 shadow-xs space-y-4 min-w-0">
+        {/* Header matching Salary Advance */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="size-9 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Clock className="size-4.5" />
             </div>
-          }
-          renderMobileCard={renderMobileCard}
-          pagination
-          pageSize={10}
-          emptyState={{
-            icon: Clock,
-            title: "No Attendance Logs Found",
-            description: `No attendance records found for your team on ${selectedDate}. Check another date or try refreshing.`,
-          }}
-        />
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-bold text-foreground tracking-tight truncate">
+                Team Attendance
+              </h1>
+              <p className="text-xs text-muted-foreground truncate">
+                Track check-ins, check-outs &amp; daily attendance
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => fetchTeamAttendanceLogs(selectedDate, true)}
+              disabled={isLoading}
+              className="size-8.5 rounded-md border-border/60 shadow-2xs cursor-pointer"
+              title="Refresh attendance logs"
+            >
+              <RefreshCw
+                className={`size-3.5 ${isLoading ? "animate-spin text-primary" : ""}`}
+              />
+            </Button>
+          </div>
+        </div>
+
+        {/* 4 Tinted Stat Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+          <div className="rounded-md border border-border/60 bg-slate-50/80 dark:bg-zinc-800/40 p-3 flex items-start justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-medium text-muted-foreground">Team Total</p>
+              <p className="text-lg sm:text-xl font-extrabold text-foreground mt-1">
+                {stats.total}
+              </p>
+            </div>
+            <UserCheck className="size-4 text-muted-foreground/70 shrink-0" />
+          </div>
+
+          <div className="rounded-md border border-emerald-500/20 bg-emerald-500/5 p-3 flex items-start justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-medium text-muted-foreground">Present</p>
+              <p className="text-lg sm:text-xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">
+                {stats.present}
+              </p>
+            </div>
+            <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
+          </div>
+
+          <div className="rounded-md border border-amber-500/20 bg-amber-500/5 p-3 flex items-start justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-medium text-muted-foreground">In Progress</p>
+              <p className="text-lg sm:text-xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">
+                {stats.inProgress}
+              </p>
+            </div>
+            <Clock className="size-4 text-amber-500 shrink-0" />
+          </div>
+
+          <div className="rounded-md border border-rose-500/20 bg-rose-500/5 p-3 flex items-start justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-medium text-muted-foreground">Absent</p>
+              <p className="text-lg sm:text-xl font-extrabold text-rose-600 dark:text-rose-400 mt-1">
+                {stats.absent}
+              </p>
+            </div>
+            <XCircle className="size-4 text-rose-500 shrink-0" />
+          </div>
+        </div>
+
+        {/* Filter Tabs Strip */}
+        <div className="flex items-center gap-1.5 overflow-x-auto rounded-md border border-border/50 bg-slate-50/50 dark:bg-zinc-950/40 p-1.5">
+          {filterTabs.map((tab) => {
+            const active = statusFilter === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                onClick={() => setStatusFilter(tab.value)}
+                className={cn(
+                  "h-7.5 px-2.5 rounded-md text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer shrink-0",
+                  active
+                    ? "bg-white dark:bg-zinc-900 text-foreground shadow-2xs border border-border/60"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <span>{tab.label}</span>
+                <span
+                  className={cn(
+                    "px-1.5 py-0.2 rounded text-[10px] font-bold",
+                    active
+                      ? "bg-muted text-foreground"
+                      : "bg-muted/60 text-muted-foreground"
+                  )}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Search & Date Controls */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="relative flex-1 min-w-0">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+            <input
+              type="text"
+              placeholder="Search by employee, email..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full h-9 pl-8.5 pr-8 text-xs bg-white dark:bg-zinc-900 border border-border/70 rounded-md text-foreground placeholder:text-muted-foreground shadow-2xs transition-all outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-muted-foreground hover:text-foreground rounded-full cursor-pointer"
+                title="Clear search"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center bg-muted/40 border border-border/80 rounded-md p-0.5 shadow-2xs min-w-0 h-9 shrink-0">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleSetToday}
+              className={`h-7 px-2.5 text-[11px] sm:text-xs font-semibold rounded cursor-pointer shrink-0 ${
+                isToday
+                  ? "bg-primary/15 text-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              Today
+            </Button>
+
+            <div className="h-4 w-px bg-border/60 mx-0.5 shrink-0" />
+
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handlePrevDay}
+              className="size-7 p-0 rounded text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+              title="Previous Day"
+            >
+              <ChevronLeft className="size-3.5" />
+            </Button>
+
+            <div className="flex-1 sm:w-auto sm:min-w-[144px] min-w-0">
+              <DatePicker
+                value={selectedDate}
+                minYear={2026}
+                minDate={new Date(2026, 0, 1)}
+                onChange={(newDate) => {
+                  if (newDate) handleDateChange(newDate);
+                }}
+                placeholder="Select date"
+                className="h-7 border-0 shadow-none px-1.5 text-xs font-semibold hover:bg-muted/60 cursor-pointer w-full text-center whitespace-nowrap"
+              />
+            </div>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleNextDay}
+              className="size-7 p-0 rounded text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+              title="Next Day"
+            >
+              <ChevronRight className="size-3.5" />
+            </Button>
+          </div>
+        </div>
+
+        {/* Mobile Cards List (no nested DataTable double border) */}
+        <div className="sm:hidden space-y-2.5">
+          {isLoading ? (
+            [1, 2, 3].map((i) => <Skeleton key={i} className="h-24 w-full rounded-md" />)
+          ) : filteredLogs.length === 0 ? (
+            <div className="text-center py-10 border border-dashed border-border/60 rounded-md space-y-1.5">
+              <Clock className="size-7 text-muted-foreground/50 mx-auto" />
+              <p className="text-sm font-semibold text-foreground">No Attendance Logs Found</p>
+              <p className="text-xs text-muted-foreground">
+                No attendance records found for your team on {selectedDate}.
+              </p>
+            </div>
+          ) : (
+            filteredLogs.map((row) => (
+              <React.Fragment key={row._id || row.employeeId?._id || row.date}>
+                {renderMobileCard(row)}
+              </React.Fragment>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden sm:block">
+          <DataTable
+            columns={columns}
+            data={filteredLogs}
+            isLoading={isLoading}
+            pagination
+            pageSize={10}
+            emptyState={{
+              icon: Clock,
+              title: "No Attendance Logs Found",
+              description: `No attendance records found for your team on ${selectedDate}. Check another date or try refreshing.`,
+            }}
+          />
+        </div>
       </div>
 
       {/* Selfie Preview Modal */}

@@ -191,14 +191,6 @@ export function EmployeeProfileTab({ employee }) {
               }
             />
             <InfoItem
-              label="Monthly Salary"
-              value={
-                employee.salary
-                  ? `₹ ${Number(employee.salary).toLocaleString("en-IN")} / month`
-                  : "Not set"
-              }
-            />
-            <InfoItem
               label="Biometric Face Enrolled"
               value={employee.avatar ? "Enrolled (Photo on file)" : "Not Enrolled"}
               valueClass={employee.avatar ? "text-emerald-600 dark:text-emerald-400 font-semibold" : "text-amber-600"}

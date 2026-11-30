@@ -9,7 +9,7 @@ export default function EmployeeProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="w-full min-h-screen bg-slate-50/60 dark:bg-zinc-950 p-4 sm:p-6 max-w-4xl mx-auto space-y-4">
+      <div className="w-full min-h-screen bg-slate-50/60 dark:bg-zinc-950 p-4 sm:p-6 space-y-4">
         <div className="rounded-md border border-border bg-card p-5 animate-pulse space-y-3">
           <div className="flex items-center gap-3.5">
             <div className="w-16 h-16 rounded-md bg-muted" />
@@ -44,7 +44,7 @@ export default function EmployeeProfilePage() {
 
   if (error || !employee) {
     return (
-      <div className="w-full min-h-[60vh] flex flex-col items-center justify-center p-6 text-center max-w-md mx-auto">
+      <div className="w-full min-h-[60vh] flex flex-col items-center justify-center p-6 text-center">
         <div className="w-12 h-12 rounded-md bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-3">
           <AlertCircle className="w-6 h-6" />
         </div>

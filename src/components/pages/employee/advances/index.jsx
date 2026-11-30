@@ -224,7 +224,7 @@ export function EmployeeAdvancesView() {
                 }`}
               >
                 <span>{tab.label}</span>
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-muted text-muted-foreground">
+                <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-muted text-muted-foreground">
                   {tab.count}
                 </span>
               </button>
@@ -289,7 +289,7 @@ export function EmployeeAdvancesView() {
                     </div>
 
                     <span
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border shrink-0 ${cfg.badgeClass}`}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-semibold border shrink-0 ${cfg.badgeClass}`}
                     >
                       <StatusIcon className="size-3" />
                       <span>{cfg.label}</span>
@@ -299,13 +299,6 @@ export function EmployeeAdvancesView() {
                   <div className="p-2.5 rounded-md bg-muted/30 border border-border/40 text-xs text-foreground/90">
                     {item.reason}
                   </div>
-
-                  {item.disbursementRef && (
-                    <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-300 font-medium">
-                      <Receipt className="size-3.5 shrink-0" />
-                      <span>Payout Ref / UTR: <strong className="font-mono">{item.disbursementRef}</strong></span>
-                    </div>
-                  )}
 
                   {item.adminRemarks && (
                     <p className="text-[11px] text-muted-foreground">
@@ -321,6 +314,7 @@ export function EmployeeAdvancesView() {
                         month: "short",
                         year: "numeric",
                       })}
+                      {item.reviewedBy ? ` · By ${item.reviewedBy}` : ""}
                     </span>
 
                     {item.status === "PENDING" && (
@@ -349,8 +343,6 @@ export function EmployeeAdvancesView() {
         onClose={() => setIsModalOpen(false)}
         onSubmit={(payload) => applyMutation.mutate(payload)}
         isSubmitting={applyMutation.isPending}
-        monthlySalary={employee.salary || 0}
-        maxRecommended={summary.maxRecommended || 0}
       />
     </div>
   );

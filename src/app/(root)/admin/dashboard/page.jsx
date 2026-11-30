@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEmployees } from "@/store/hooks/useEmployee";
 import { useQuery } from "@tanstack/react-query";
 import { AttendanceService } from "@/services/frontend/attendance";
+import TutorialSection from "@/components/global/tutorial-section";
 import {
   Users,
   Clock,
@@ -361,6 +362,9 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Scalable Video Tutorials Section */}
+      <TutorialSection role="admin" />
     </div>
   );
 }

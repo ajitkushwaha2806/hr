@@ -36,6 +36,15 @@ export const GET = withErrorHandler(async (req) => {
     callerContext,
   });
 
+  if (!callerContext?.isAdmin && Array.isArray(result?.employees)) {
+    result.employees = result.employees.map((emp) => {
+      if (!emp || typeof emp !== "object") return emp;
+      const safeEmp = { ...emp };
+      delete safeEmp.salary;
+      return safeEmp;
+    });
+  }
+
   return successResponse(result, "Employees fetched successfully");
 });
 

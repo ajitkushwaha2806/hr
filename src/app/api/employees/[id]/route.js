@@ -11,14 +11,24 @@ export const GET = withErrorHandler(async (req, { params }) => {
 
   const employee = await EmployeeService.getEmployeeById(id, orgId);
 
-  // If caller is Team Lead (and not Admin), ensure employee is in their managed team
-  if (callerContext?.isTeamLead && !callerContext?.isAdmin && Array.isArray(callerContext?.managedEmployeeIds)) {
-    const isManaged = callerContext.managedEmployeeIds.some(
-      (mId) => mId.toString() === employee._id.toString()
-    );
-    if (!isManaged) {
+  // Enforce scoping for non-admin callers (Team Leads see managed team + self; employees see self only)
+  if (!callerContext?.isAdmin) {
+    const empIdStr = employee._id.toString();
+    const isSelf = callerContext?.employeeId && callerContext.employeeId === empIdStr;
+    const isManaged =
+      callerContext?.isTeamLead &&
+      Array.isArray(callerContext?.managedEmployeeIds) &&
+      callerContext.managedEmployeeIds.some((mId) => String(mId) === empIdStr);
+
+    if (!isSelf && !isManaged) {
       throw new ForbiddenError("You only have permission to view profiles of your assigned team members.");
     }
+  }
+
+  if (!callerContext?.isAdmin && employee && typeof employee === "object") {
+    const safeEmployee = { ...employee };
+    delete safeEmployee.salary;
+    return successResponse(safeEmployee, "Employee retrieved successfully");
   }
 
   return successResponse(employee, "Employee retrieved successfully");

@@ -4,7 +4,7 @@ import { format } from "date-fns";
 import { Asset } from "@/components/common/Asset";
 import { MoreHorizontal, Edit, Trash2, Mail, Phone, Landmark, Eye, FileText, Calculator } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { EmployeeStatusBadge, DepartmentBadge, EmploymentTypeBadge, TeamLeadBadge } from "./badges";
+import { EmployeeStatusBadge, EmployeeStatusSelect, DepartmentBadge, EmploymentTypeBadge, TeamLeadBadge } from "./badges";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,7 +13,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 
-export const getEmployeeColumns = ({ onEdit, onDelete, onOfferLetter, onPayslip, basePath = "/admin/employees", allowEdit = true }) => [
+export const getEmployeeColumns = ({ onEdit, onDelete, onOfferLetter, onPayslip, onStatusChange, basePath = "/admin/employees", allowEdit = true }) => [
   {
     key: "employee",
     header: "Employee",
@@ -92,7 +92,15 @@ export const getEmployeeColumns = ({ onEdit, onDelete, onOfferLetter, onPayslip,
     key: "status",
     header: "Status",
     sortable: true,
-    render: (row) => <EmployeeStatusBadge status={row.status || "Active"} />,
+    render: (row) =>
+      onStatusChange ? (
+        <EmployeeStatusSelect
+          status={row.status || "Active"}
+          onChange={(nextStatus) => onStatusChange(row, nextStatus)}
+        />
+      ) : (
+        <EmployeeStatusBadge status={row.status || "Active"} />
+      ),
   },
   {
     key: "bankDetails",

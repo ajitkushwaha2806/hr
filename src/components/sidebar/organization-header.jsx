@@ -67,9 +67,9 @@ export function OrganizationHeader() {
 
   if (!isAdmin && organizations.length <= 1) {
     return (
-      <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-border/50 bg-muted/20 shadow-2xs">
+      <div className="flex items-center gap-1.5 px-2 py-1 rounded-md border border-border/50 bg-muted/20 shadow-2xs max-w-[155px] sm:max-w-[220px]">
         <OrgLogo logo={orgLogo} name={orgName} />
-        <span className="text-xs font-medium text-foreground truncate max-w-[160px]">
+        <span className="text-xs font-medium text-foreground truncate">
           {orgName}
         </span>
         <span className="size-1.5 rounded-full bg-emerald-500 shrink-0" />
@@ -85,7 +85,7 @@ export function OrganizationHeader() {
           <button
             type="button"
             disabled={isSwitching}
-            className="group flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-border/60 hover:border-primary/40 bg-card hover:bg-primary/5 transition-all shadow-2xs cursor-pointer max-w-[220px] sm:max-w-[260px]"
+            className="group flex items-center gap-1.5 px-2 py-1 rounded-md border border-border/60 hover:border-primary/40 bg-card hover:bg-primary/5 transition-all shadow-2xs cursor-pointer max-w-[160px] sm:max-w-[230px]"
             title="Switch or add organization"
           />
         }

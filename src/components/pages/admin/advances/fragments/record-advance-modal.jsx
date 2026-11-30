@@ -22,7 +22,6 @@ export default function RecordAdvanceModal({
   const [amount, setAmount] = useState("5000");
   const [repaymentMonths, setRepaymentMonths] = useState(1);
   const [status, setStatus] = useState("DISBURSED");
-  const [disbursementRef, setDisbursementRef] = useState("");
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
 
@@ -62,8 +61,8 @@ export default function RecordAdvanceModal({
       setError("Please select an employee.");
       return;
     }
-    if (!numericAmount || numericAmount < 100) {
-      setError("Please enter a valid advance amount of at least ₹100.");
+    if (!Number.isInteger(numericAmount) || numericAmount < 1) {
+      setError("Please enter a valid whole-number advance amount of at least ₹1.");
       return;
     }
 
@@ -72,8 +71,7 @@ export default function RecordAdvanceModal({
       amount: numericAmount,
       repaymentMonths,
       status,
-      disbursementRef: disbursementRef.trim(),
-      reason: reason.trim() || "Direct advance recorded by Admin",
+      reason: reason.trim(),
     });
   };
 
@@ -133,11 +131,12 @@ export default function RecordAdvanceModal({
               label="Advance Amount (₹) *"
               icon={IndianRupee}
               type="number"
-              min="100"
-              step="100"
+              inputMode="numeric"
+              min="1"
+              step="1"
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="Enter amount (e.g. 5000)"
+              onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
+              placeholder="Enter exact amount (e.g. 349)"
               inputClassName="font-bold font-mono"
               required
             />
@@ -213,7 +212,7 @@ export default function RecordAdvanceModal({
                 </button>
               ))}
             </div>
-            {numericAmount >= 100 && (
+            {numericAmount >= 1 && (
               <div className="px-3 py-2 rounded-md bg-emerald-500/5 border border-emerald-500/20 flex items-center justify-between text-xs">
                 <span className="text-muted-foreground">Monthly deduction</span>
                 <span className="font-bold font-mono text-emerald-700 dark:text-emerald-300">
@@ -222,17 +221,6 @@ export default function RecordAdvanceModal({
               </div>
             )}
           </div>
-
-          {/* UTR / Reference */}
-          <FloatingField
-            label="Payment Mode / UTR Ref (Optional)"
-            type="text"
-            value={disbursementRef}
-            onChange={(e) => setDisbursementRef(e.target.value)}
-            placeholder="e.g. Cash, UPI, or UTR42910482"
-            inputClassName="font-mono"
-            className="pt-1"
-          />
 
           {/* Reason / Note */}
           <FloatingField label="Reason / Note (Optional)" className="pt-1">

@@ -78,9 +78,9 @@ export class AdvanceService {
   static async requestAdvance(clerkUser, organizationId, payload = {}) {
     const employee = await this.resolveEmployee(clerkUser, organizationId);
 
-    const amount = Math.round(Number(payload.amount) || 0);
-    if (!amount || amount < 100) {
-      throw new BadRequestError("Please enter a valid advance amount of at least ₹100");
+    const amount = Number(payload.amount);
+    if (!Number.isFinite(amount) || !Number.isInteger(amount) || amount < 1) {
+      throw new BadRequestError("Please enter a valid whole-number advance amount of at least ₹1");
     }
 
     const reason = String(payload.reason || "").trim();
@@ -233,7 +233,10 @@ export class AdvanceService {
 
     const normalizedAction = String(action || "").toUpperCase();
     const reviewerName =
+      clerkUser?.name ||
+      clerkUser?.fullName ||
       `${clerkUser?.firstName || ""} ${clerkUser?.lastName || ""}`.trim() ||
+      clerkUser?.username ||
       clerkUser?.emailAddresses?.[0]?.emailAddress ||
       "Admin";
 
@@ -252,7 +255,7 @@ export class AdvanceService {
       record.status = "DISBURSED";
       record.adminRemarks = String(adminRemarks || record.adminRemarks || "").trim();
       record.disbursementRef = String(disbursementRef || "").trim();
-      record.reviewedBy = record.reviewedBy || reviewerName;
+      record.reviewedBy = reviewerName;
       record.reviewedAt = record.reviewedAt || new Date();
       record.disbursedAt = new Date();
     } else if (normalizedAction === "REJECT") {
@@ -293,21 +296,24 @@ export class AdvanceService {
       throw new NotFoundError("Selected employee not found");
     }
 
-    const amount = Math.round(Number(payload.amount) || 0);
-    if (!amount || amount < 100) {
-      throw new BadRequestError("Please enter a valid advance amount of at least ₹100");
+    const amount = Number(payload.amount);
+    if (!Number.isFinite(amount) || !Number.isInteger(amount) || amount < 1) {
+      throw new BadRequestError("Please enter a valid whole-number advance amount of at least ₹1");
     }
+
+    const adminName =
+      clerkUser?.name ||
+      clerkUser?.fullName ||
+      `${clerkUser?.firstName || ""} ${clerkUser?.lastName || ""}`.trim() ||
+      clerkUser?.username ||
+      clerkUser?.emailAddresses?.[0]?.emailAddress ||
+      "Admin";
 
     const repaymentMonths = Math.min(6, Math.max(1, Math.round(Number(payload.repaymentMonths) || 1)));
     const status = payload.status === "APPROVED" ? "APPROVED" : "DISBURSED";
-    const reason = String(payload.reason || "").trim() || "Direct advance recorded by Admin";
+    const reason = String(payload.reason || "").trim() || `Direct advance recorded by ${adminName}`;
     const disbursementRef = String(payload.disbursementRef || "").trim();
     const adminRemarks = String(payload.adminRemarks || "").trim();
-
-    const adminName =
-      `${clerkUser?.firstName || ""} ${clerkUser?.lastName || ""}`.trim() ||
-      clerkUser?.emailAddresses?.[0]?.emailAddress ||
-      "Admin";
 
     const empName =
       employee.name ||

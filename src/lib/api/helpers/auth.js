@@ -52,14 +52,17 @@ export async function getAuthUser() {
   const dbUser = await getCurrentDbUser().catch(() => null);
   if (!dbUser) return null;
 
+  const nameParts = String(dbUser.name || "").trim().split(/\s+/).filter(Boolean);
   return {
     id: dbUser.id,
     dbUserId: dbUser.dbUserId,
     primaryEmailAddress: dbUser.email ? { emailAddress: dbUser.email } : null,
     emailAddresses: dbUser.email ? [{ emailAddress: dbUser.email }] : [],
     phoneNumbers: dbUser.phone ? [{ phoneNumber: dbUser.phone }] : [],
-    firstName: dbUser.firstName || "",
-    lastName: dbUser.lastName || "",
+    firstName: dbUser.firstName || nameParts[0] || "",
+    lastName: dbUser.lastName || nameParts.slice(1).join(" ") || "",
+    name: dbUser.name || "",
+    fullName: dbUser.name || "",
     username: dbUser.name || "",
     imageUrl: dbUser.avatar || "",
     publicMetadata: { role: dbUser.role },
@@ -141,9 +144,21 @@ export async function getUserRoleContext(authUser = null, orgId = null, orgRole 
 
   const isTeamLead = Boolean(!isAdmin && (employee?.isTeamLead || empRole === "TEAM_LEAD"));
 
+  let managedEmployeeIds = [];
+  if (isTeamLead && employee?._id) {
+    const managedDocs = await Employee.find({
+      ...(orgId ? { organizationId: orgId } : {}),
+      $or: [{ teamLead: employee._id }, { teamLeads: employee._id }],
+    })
+      .select("_id")
+      .lean();
+    managedEmployeeIds = managedDocs.map((m) => String(m._id));
+  }
+
   return {
     isAdmin,
     isTeamLead,
+    managedEmployeeIds,
     employee,
     employeeId: employee?._id ? String(employee._id) : null,
     userId,

@@ -6,6 +6,7 @@ import {
   CalendarCheck2,
   TrendingDown,
 } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function AttendanceSummaryCards({ stats = {}, isLoading = false }) {
   const {
@@ -33,18 +34,27 @@ export function AttendanceSummaryCards({ stats = {}, isLoading = false }) {
       value: `${totalWorkingDays}d`,
       subtitle: "Monthly required days",
       icon: CalendarDays,
+      cardCls: "border-border/60 bg-slate-50/80 dark:bg-zinc-800/40",
+      valueCls: "text-foreground",
+      iconCls: "text-muted-foreground/70",
     },
     {
       title: "Present Days",
       value: `${effectivePresentDays}d`,
       subtitle: `${fullDaysPresent} full · ${halfDaysPresent} half days`,
       icon: UserCheck,
+      cardCls: "border-emerald-500/20 bg-emerald-500/5",
+      valueCls: "text-emerald-600 dark:text-emerald-400",
+      iconCls: "text-emerald-500",
     },
     {
       title: "Paid Leaves",
       value: `${casualDays}d`,
       subtitle: "Approved casual leaves",
       icon: CalendarCheck2,
+      cardCls: "border-blue-500/20 bg-blue-500/5",
+      valueCls: "text-blue-600 dark:text-blue-400",
+      iconCls: "text-blue-500",
     },
     {
       title: "Pay Loss Deductions",
@@ -54,25 +64,26 @@ export function AttendanceSummaryCards({ stats = {}, isLoading = false }) {
           ? `${effectiveAbsences * 2}d absence + ${lopDays}d LOP`
           : "Zero deductions",
       icon: TrendingDown,
+      cardCls: "border-rose-500/20 bg-rose-500/5",
+      valueCls: "text-rose-600 dark:text-rose-400",
+      iconCls: "text-rose-500",
     },
   ];
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         {[...Array(4)].map((_, i) => (
           <div
             key={i}
-            className="h-24 sm:h-26 rounded-md bg-card border border-border/60 p-2.5 sm:p-3.5 flex flex-col justify-between animate-pulse shadow-2xs"
+            className="rounded-md border border-border/50 bg-slate-50/60 dark:bg-zinc-800/30 p-3 flex flex-col justify-between gap-2"
           >
             <div className="flex justify-between items-center gap-1.5">
-              <div className="h-3 w-16 sm:w-20 bg-muted rounded-md" />
-              <div className="size-6 sm:size-7 rounded-md bg-muted shrink-0" />
+              <Skeleton className="h-3 w-20 rounded" />
+              <Skeleton className="size-4 rounded shrink-0" />
             </div>
-            <div>
-              <div className="h-5 sm:h-6 w-12 bg-muted rounded-md mb-1" />
-              <div className="h-2.5 w-20 sm:w-24 bg-muted rounded-md" />
-            </div>
+            <Skeleton className="h-6 w-14 rounded-md" />
+            <Skeleton className="h-2.5 w-24 rounded" />
           </div>
         ))}
       </div>
@@ -80,28 +91,32 @@ export function AttendanceSummaryCards({ stats = {}, isLoading = false }) {
   }
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
       {cards.map((c, i) => {
         const Icon = c.icon;
         return (
           <div
             key={i}
-            className="rounded-md border border-border/80 bg-card dark:bg-zinc-900 p-2.5 sm:p-3.5 flex flex-col justify-between transition-all duration-200 hover:border-primary/40 shadow-2xs min-w-0"
+            className={`rounded-md border p-3 flex flex-col justify-between transition-all ${c.cardCls} min-w-0`}
           >
-            <div className="flex items-center justify-between gap-1.5 mb-1 min-w-0">
-              <span className="text-[11px] sm:text-xs font-semibold text-muted-foreground truncate" title={c.title}>
+            <div className="flex items-start justify-between gap-1.5 min-w-0">
+              <span
+                className="text-[11px] font-medium text-muted-foreground truncate"
+                title={c.title}
+              >
                 {c.title}
               </span>
-              <div className="size-6 sm:size-7 rounded-md bg-muted/60 text-muted-foreground flex items-center justify-center shrink-0">
-                <Icon className="size-3 sm:size-3.5" />
-              </div>
+              <Icon className={`size-4 shrink-0 ${c.iconCls}`} />
             </div>
 
             <div className="min-w-0 mt-1">
-              <div className="text-lg sm:text-2xl font-bold tracking-tight text-foreground tabular-nums truncate">
+              <div className={`text-lg sm:text-xl font-extrabold tracking-tight tabular-nums truncate ${c.valueCls}`}>
                 {c.value}
               </div>
-              <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate mt-0.5" title={c.subtitle}>
+              <p
+                className="text-[10.5px] text-muted-foreground truncate mt-0.5"
+                title={c.subtitle}
+              >
                 {c.subtitle}
               </p>
             </div>

@@ -14,8 +14,6 @@ export default function RequestAdvanceModal({
   onClose,
   onSubmit,
   isSubmitting = false,
-  monthlySalary = 0,
-  maxRecommended = 0,
 }) {
   const [amount, setAmount] = useState("5000");
   const [repaymentMonths, setRepaymentMonths] = useState(1);
@@ -32,8 +30,8 @@ export default function RequestAdvanceModal({
   const handleSubmit = (e) => {
     e.preventDefault();
     setError("");
-    if (!numericAmount || numericAmount < 100) {
-      setError("Please enter an amount of at least ₹100.");
+    if (!Number.isInteger(numericAmount) || numericAmount < 1) {
+      setError("Please enter a valid whole-number amount of at least ₹1.");
       return;
     }
     if (reason.trim().length < 3) {
@@ -74,26 +72,20 @@ export default function RequestAdvanceModal({
 
           {/* Amount Input + Presets */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <label className="text-xs font-bold text-foreground">
-                Advance Amount (₹)
-              </label>
-              {maxRecommended > 0 && (
-                <span className="text-[11px] font-medium text-muted-foreground">
-                  Suggested max: <strong className="text-foreground">₹{maxRecommended.toLocaleString("en-IN")}</strong>
-                </span>
-              )}
-            </div>
+            <label className="text-xs font-bold text-foreground block">
+              Advance Amount (₹)
+            </label>
 
             <FloatingField
               label="Advance Amount (₹) *"
               icon={IndianRupee}
               type="number"
-              min="100"
-              step="100"
+              inputMode="numeric"
+              min="1"
+              step="1"
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="Enter amount (e.g. 5000)"
+              onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))}
+              placeholder="Enter exact amount (e.g. 349)"
               inputClassName="font-bold font-mono"
               required
             />
@@ -113,26 +105,7 @@ export default function RequestAdvanceModal({
                   ₹{preset.toLocaleString("en-IN")}
                 </button>
               ))}
-              {maxRecommended > 0 && !PRESET_AMOUNTS.includes(maxRecommended) && (
-                <button
-                  type="button"
-                  onClick={() => setAmount(String(maxRecommended))}
-                  className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-all cursor-pointer ${
-                    Number(amount) === maxRecommended
-                      ? "bg-primary/10 border-primary/40 text-primary"
-                      : "bg-muted/40 border-border/60 text-muted-foreground hover:bg-muted"
-                  }`}
-                >
-                  50% Salary (₹{maxRecommended.toLocaleString("en-IN")})
-                </button>
-              )}
             </div>
-
-            {monthlySalary > 0 && numericAmount > maxRecommended && (
-              <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">
-                Note: This exceeds 50% of your monthly salary (₹{monthlySalary.toLocaleString("en-IN")}) and may require extra admin review.
-              </p>
-            )}
           </div>
 
           {/* Repayment Plan */}
@@ -157,7 +130,7 @@ export default function RequestAdvanceModal({
                 </button>
               ))}
             </div>
-            {numericAmount >= 100 && (
+            {numericAmount >= 1 && (
               <div className="px-3 py-2 rounded-md bg-emerald-500/5 border border-emerald-500/20 flex items-center justify-between text-xs">
                 <span className="text-muted-foreground">Estimated monthly deduction</span>
                 <span className="font-bold font-mono text-emerald-700 dark:text-emerald-300">

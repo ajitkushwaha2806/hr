@@ -1,23 +1,97 @@
 "use client";
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { Check, Clock, CheckCircle2, XCircle, X } from "lucide-react";
+import {
+  Check,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  X,
+  RefreshCw,
+  Search,
+  CalendarDays,
+  FileX,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import DataTable from "@/components/global/table";
 import { Asset } from "@/components/common/Asset";
 import useNotification from "@/store/hooks/useNotification";
 import { LeaveFrontendService } from "@/services/frontend/leave";
-import { STATUS_CONFIG, LEAVE_TYPE_STYLES } from "./constants";
+import { STATUS_CONFIG } from "./constants";
 import { formatLeaveDuration, formatDateRange, computeLeaveStats } from "./helpers";
 import RejectReasonModal from "./fragments/reject-reason-modal";
+import { cn } from "@/lib/utils";
+
+// ─── Stat Card ───────────────────────────────────────────────────────────────
+function StatCard({ label, value, icon: Icon, colorClass, isLoading }) {
+  if (isLoading) {
+    return (
+      <div className="rounded-md border border-border/50 p-3 flex items-start justify-between gap-2">
+        <div className="space-y-1.5">
+          <Skeleton className="h-3 w-20 rounded" />
+          <Skeleton className="h-6 w-10 rounded" />
+        </div>
+        <Skeleton className="size-7 rounded-md" />
+      </div>
+    );
+  }
+  return (
+    <div className={cn("rounded-md border p-3 flex items-start justify-between gap-2", colorClass)}>
+      <div>
+        <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
+        <p className="text-xl font-bold text-foreground mt-0.5">{value}</p>
+      </div>
+      <div className="size-7 rounded-md bg-background/60 border border-border/50 flex items-center justify-center shrink-0">
+        <Icon className="size-3.5 text-muted-foreground" />
+      </div>
+    </div>
+  );
+}
+
+// ─── Filter Tab ──────────────────────────────────────────────────────────────
+function FilterTab({ tab, isActive, onClick }) {
+  return (
+    <button
+      onClick={() => onClick(tab.value)}
+      className={cn(
+        "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-all whitespace-nowrap cursor-pointer",
+        isActive
+          ? "bg-white dark:bg-zinc-800 text-foreground shadow-xs border border-border/60"
+          : "text-muted-foreground hover:text-foreground hover:bg-white/60 dark:hover:bg-zinc-800/60"
+      )}
+    >
+      {tab.label}
+      {tab.count > 0 && (
+        <span
+          className={cn(
+            "text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center leading-none",
+            isActive
+              ? "bg-primary text-primary-foreground"
+              : "bg-muted text-muted-foreground"
+          )}
+        >
+          {tab.count}
+        </span>
+      )}
+    </button>
+  );
+}
 
 export default function LeavesManagement() {
   const notify = useNotification();
 
   const [requests, setRequests] = useState([]);
   const [rawStats, setRawStats] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [reviewingId, setReviewingId] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);  const [reviewingId, setReviewingId] = useState(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -38,15 +112,34 @@ export default function LeavesManagement() {
       } catch (err) {
         notify.error(err.message || "Failed to load leave requests");
       } finally {
-        if (showLoading) setIsLoading(false);
+        setIsLoading(false);
       }
     },
     [notify]
   );
 
   useEffect(() => {
-    fetchLeaves(true);
-  }, [fetchLeaves]);
+    let isSubscribed = true;
+    LeaveFrontendService.adminGetLeaves()
+      .then((res) => {
+        if (!isSubscribed || !res) return;
+        setRequests(res.leaves || []);
+        if (res.stats) setRawStats(res.stats);
+      })
+      .catch((err) => {
+        if (isSubscribed) notify.error(err.message || "Failed to load leave requests");
+      })
+      .finally(() => {
+        if (isSubscribed) setIsLoading(false);
+      });
+    return () => { isSubscribed = false; };
+  }, [notify]);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await fetchLeaves(false);
+    setIsRefreshing(false);
+  };
 
   const stats = useMemo(
     () => computeLeaveStats(requests, rawStats),
@@ -65,7 +158,6 @@ export default function LeavesManagement() {
 
   const filteredRequests = useMemo(() => {
     return requests.filter((r) => {
-      // 1. Search Query
       const query = (searchQuery || "").toLowerCase().trim();
       const matchesSearch =
         !query ||
@@ -77,35 +169,36 @@ export default function LeavesManagement() {
 
       if (!matchesSearch) return false;
 
-      // 2. Status Filter
       if (statusFilter === "pending" && r.status !== "PENDING") return false;
       if (statusFilter === "approved" && r.status !== "APPROVED") return false;
       if (statusFilter === "rejected" && r.status !== "REJECTED") return false;
 
-      // 3. Type Filter
       if (typeFilter !== "all" && (r.type || "Casual Leave") !== typeFilter) return false;
 
       return true;
     });
   }, [requests, searchQuery, statusFilter, typeFilter]);
 
-  const handleApprove = async (id) => {
-    try {
-      setReviewingId(id);
-      await LeaveFrontendService.adminReviewLeave(id, "APPROVE", "Approved by Admin");
-      notify.success("Leave request approved successfully!");
-      await fetchLeaves(false);
-    } catch (err) {
-      notify.error(err.message || "Failed to approve leave request");
-    } finally {
-      setReviewingId(null);
-    }
-  };
+  const handleApprove = useCallback(
+    async (id) => {
+      try {
+        setReviewingId(id);
+        await LeaveFrontendService.adminReviewLeave(id, "APPROVE", "Approved by Admin");
+        notify.success("Leave request approved successfully!");
+        await fetchLeaves(false);
+      } catch (err) {
+        notify.error(err.message || "Failed to approve leave request");
+      } finally {
+        setReviewingId(null);
+      }
+    },
+    [notify, fetchLeaves]
+  );
 
-  const handleOpenRejectModal = (request) => {
+  const handleOpenRejectModal = useCallback((request) => {
     setSelectedRequestForReject(request);
     setRejectModalOpen(true);
-  };
+  }, []);
 
   const handleConfirmReject = async (remarks) => {
     if (!selectedRequestForReject) return;
@@ -224,7 +317,7 @@ export default function LeavesManagement() {
           if (row.status === "CANCELLED") Icon = X;
 
           return (
-            <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${config.badgeClass}`}>
+            <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-md border whitespace-nowrap ${config.badgeClass}`}>
               <Icon className="size-3" /> {config.label}
             </span>
           );
@@ -270,11 +363,53 @@ export default function LeavesManagement() {
         },
       },
     ],
-    [reviewingId]
+    [reviewingId, handleApprove, handleOpenRejectModal]
   );
 
-  const renderMobileCard = useCallback(
-    (req) => {
+  // ─── Mobile Card ─────────────────────────────────────────────────────────
+  const renderMobileCards = () => {
+    if (isLoading) {
+      return Array.from({ length: 3 }).map((_, i) => (
+        <div
+          key={`skel-${i}`}
+          className="p-3.5 rounded-md border border-border/60 bg-white dark:bg-zinc-900/60 space-y-2.5"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <Skeleton className="size-9 rounded-full" />
+              <div className="space-y-1.5">
+                <Skeleton className="h-3 w-28 rounded" />
+                <Skeleton className="h-2.5 w-20 rounded" />
+              </div>
+            </div>
+            <Skeleton className="h-5 w-16 rounded-md" />
+          </div>
+          <div className="flex gap-1.5">
+            <Skeleton className="h-5 w-24 rounded-md" />
+            <Skeleton className="h-5 w-16 rounded-md" />
+          </div>
+          <Skeleton className="h-9 w-full rounded-md" />
+        </div>
+      ));
+    }
+
+    if (filteredRequests.length === 0) {
+      return (
+        <div className="flex flex-col items-center justify-center py-12 gap-3">
+          <div className="size-12 rounded-full bg-muted/50 flex items-center justify-center">
+            <FileX className="size-5 text-muted-foreground/60" />
+          </div>
+          <div className="text-center">
+            <p className="text-sm font-semibold text-foreground/80">No Leave Records Found</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              No leave requests match your search or filter criteria.
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    return filteredRequests.map((req) => {
       const reqId = req._id || req.id;
       const isProcessing = reviewingId === reqId;
       const avatarUrl = req.avatar || req.employeeId?.avatar || "";
@@ -287,10 +422,12 @@ export default function LeavesManagement() {
       if (req.status === "CANCELLED") StatusIcon = X;
 
       const type = req.type || "Casual Leave";
-      const styleClass = LEAVE_TYPE_STYLES[type] || LEAVE_TYPE_STYLES.default;
 
       return (
-        <div className="space-y-2.5">
+        <div
+          key={reqId}
+          className="p-3.5 rounded-md border border-border/60 bg-white dark:bg-zinc-900/60 space-y-2.5"
+        >
           {/* Top row: Employee & Status Badge */}
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -300,15 +437,15 @@ export default function LeavesManagement() {
                 className="size-8.5 rounded-full border border-border/60 shrink-0 shadow-2xs"
               />
               <div className="min-w-0">
-                <p className="font-bold text-xs text-foreground truncate">
-                  {empName}
-                </p>
+                <p className="font-bold text-xs text-foreground truncate">{empName}</p>
                 <p className="text-[11px] text-muted-foreground truncate">
                   {req.department || req.employeeEmail || "—"}
                 </p>
               </div>
             </div>
-            <span className={`inline-flex items-center gap-1 text-[10.5px] font-semibold px-2 py-0.5 rounded-full border whitespace-nowrap shrink-0 ${config.badgeClass}`}>
+            <span
+              className={`inline-flex items-center gap-1 text-[10.5px] font-semibold px-2 py-0.5 rounded-md border whitespace-nowrap shrink-0 ${config.badgeClass}`}
+            >
               <StatusIcon className="size-3" /> {config.label}
             </span>
           </div>
@@ -340,7 +477,7 @@ export default function LeavesManagement() {
 
           {/* Reason box if provided */}
           {req.reason && (
-            <div className="text-xs bg-muted/30 p-2 sm:p-2.5 rounded-md border border-border/40 leading-relaxed">
+            <div className="text-xs bg-muted/30 p-2 rounded-md border border-border/40 leading-relaxed">
               <span className="text-[9.5px] font-bold uppercase tracking-wider text-muted-foreground/80 block mb-0.5">
                 Reason
               </span>
@@ -379,60 +516,139 @@ export default function LeavesManagement() {
           )}
         </div>
       );
-    },
-    [reviewingId]
-  );
+    });
+  };
 
   return (
-    <div className="flex flex-col m-0 sm:m-4 space-y-4 sm:space-y-6 min-w-0 pb-3 sm:pb-6">
-      <div className="bg-white dark:bg-zinc-900 p-2.5 sm:p-5 rounded-none sm:rounded-md border-y sm:border border-border/40 shadow-xs min-w-0">
-        <DataTable
-          columns={columns}
-          data={filteredRequests}
-          isLoading={isLoading}
-          searchable
-          searchPlaceholder="Search name, dept, type..."
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          filterTabs={filterTabs}
-          activeFilterTab={statusFilter}
-          onFilterTabChange={setStatusFilter}
-          searchActions={
-            <div className="w-auto shrink-0">
-              <Select value={typeFilter} onValueChange={setTypeFilter}>
-                <SelectTrigger className="w-auto shrink-0 h-8.5 px-2.5 sm:px-3 text-xs rounded-md bg-muted/40 border-border/60 gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer">
-                  <SelectValue placeholder="All Leave Types">
-                    {typeFilter === "all" ? "All Leave Types" : typeFilter}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent className="min-w-[150px] p-1">
-                  <SelectItem value="all" className="text-xs cursor-pointer">
-                    All Leave Types
-                  </SelectItem>
-                  <SelectItem value="Casual Leave" className="text-xs cursor-pointer">
-                    <span className="flex items-center gap-2">
-                      <span className="size-2 rounded-full bg-blue-500 shrink-0" />
-                      <span>Casual Leave</span>
-                    </span>
-                  </SelectItem>
-                  <SelectItem value="Loss of Pay" className="text-xs cursor-pointer">
-                    <span className="flex items-center gap-2">
-                      <span className="size-2 rounded-full bg-rose-500 shrink-0" />
-                      <span>Loss of Pay</span>
-                    </span>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+    <div className="flex flex-col m-0 sm:m-4 min-w-0 pb-4">
+      <div className="bg-white dark:bg-zinc-900 p-3 sm:p-5 rounded-none sm:rounded-md border-y sm:border border-border/50 shadow-xs space-y-4 min-w-0">
+
+        {/* ── Header ──────────────────────────────────────────────────────── */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="size-9 sm:size-10 rounded-md bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+              <CalendarDays className="size-4.5 sm:size-5" />
             </div>
-          }
-          pagination
-          pageSize={10}
-          emptyState={{
-            title: "No Leave Records Found",
-            description: "No leave requests match your search or filter criteria.",
-          }}
-          renderMobileCard={renderMobileCard}
-        />
+            <div className="min-w-0">
+              <h2 className="text-sm sm:text-base font-bold text-foreground leading-tight">
+                Leave Approvals
+              </h2>
+              <p className="text-[11px] text-muted-foreground truncate">
+                Review and manage employee leave requests
+              </p>
+            </div>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleRefresh}
+            disabled={isLoading || isRefreshing}
+            className="h-8 w-8 p-0 rounded-md border-border/60 cursor-pointer shrink-0"
+          >
+            <RefreshCw className={cn("size-3.5", isRefreshing && "animate-spin")} />
+          </Button>
+        </div>
+
+        {/* ── Stat Cards ───────────────────────────────────────────────────── */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <StatCard
+            label="Total Requests"
+            value={stats.total}
+            icon={CalendarDays}
+            colorClass="border-slate-500/20 bg-slate-500/5"
+            isLoading={isLoading}
+          />
+          <StatCard
+            label="Pending"
+            value={stats.pending}
+            icon={Clock}
+            colorClass="border-amber-500/20 bg-amber-500/5"
+            isLoading={isLoading}
+          />
+          <StatCard
+            label="Approved"
+            value={stats.approved}
+            icon={CheckCircle2}
+            colorClass="border-emerald-500/20 bg-emerald-500/5"
+            isLoading={isLoading}
+          />
+          <StatCard
+            label="Rejected"
+            value={stats.rejected}
+            icon={XCircle}
+            colorClass="border-rose-500/20 bg-rose-500/5"
+            isLoading={isLoading}
+          />
+        </div>
+
+        {/* ── Filter Tabs + Leave Type Selector ────────────────────────────── */}
+        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+          <div className="flex gap-1 overflow-x-auto rounded-md border border-border/50 bg-slate-50/50 dark:bg-zinc-800/50 p-1 flex-1 min-w-0">
+            {filterTabs.map((tab) => (
+              <FilterTab
+                key={tab.value}
+                tab={tab}
+                isActive={statusFilter === tab.value}
+                onClick={setStatusFilter}
+              />
+            ))}
+          </div>
+          <div className="shrink-0">
+            <Select value={typeFilter} onValueChange={setTypeFilter}>
+              <SelectTrigger className="w-auto h-8.5 px-2.5 text-xs rounded-md bg-muted/40 border-border/60 gap-1.5 whitespace-nowrap cursor-pointer">
+                <SelectValue placeholder="All Leave Types">
+                  {typeFilter === "all" ? "All Leave Types" : typeFilter}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent className="min-w-[150px] p-1">
+                <SelectItem value="all" className="text-xs cursor-pointer">
+                  All Leave Types
+                </SelectItem>
+                <SelectItem value="Casual Leave" className="text-xs cursor-pointer">
+                  <span className="flex items-center gap-2">
+                    <span className="size-2 rounded-full bg-blue-500 shrink-0" />
+                    <span>Casual Leave</span>
+                  </span>
+                </SelectItem>
+                <SelectItem value="Loss of Pay" className="text-xs cursor-pointer">
+                  <span className="flex items-center gap-2">
+                    <span className="size-2 rounded-full bg-rose-500 shrink-0" />
+                    <span>Loss of Pay</span>
+                  </span>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+
+        {/* ── Search Bar ───────────────────────────────────────────────────── */}
+        <div className="relative">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+          <Input
+            placeholder="Search name, dept, type..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-8 h-8.5 text-xs rounded-md border-border/60 bg-muted/30"
+          />
+        </div>
+
+        {/* ── Mobile Cards ─────────────────────────────────────────────────── */}
+        <div className="sm:hidden space-y-2.5">{renderMobileCards()}</div>
+
+        {/* ── Desktop Table ─────────────────────────────────────────────────── */}
+        <div className="hidden sm:block">
+          <DataTable
+            columns={columns}
+            data={filteredRequests}
+            isLoading={isLoading}
+            pagination
+            pageSize={10}
+            emptyState={{
+              title: "No Leave Records Found",
+              description: "No leave requests match your search or filter criteria.",
+            }}
+          />
+        </div>
       </div>
 
       <RejectReasonModal

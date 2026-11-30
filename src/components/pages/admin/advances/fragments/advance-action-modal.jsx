@@ -12,7 +12,6 @@ export default function AdvanceActionModal({
   onConfirm,
   isSubmitting = false,
 }) {
-  const [disbursementRef, setDisbursementRef] = useState("");
   const [adminRemarks, setAdminRemarks] = useState("");
   const [error, setError] = useState("");
 
@@ -32,7 +31,6 @@ export default function AdvanceActionModal({
     onConfirm({
       advanceId: request._id,
       action: isDisburse ? "DISBURSE" : "REJECT",
-      disbursementRef: disbursementRef.trim(),
       adminRemarks: adminRemarks.trim(),
     });
   };
@@ -79,21 +77,6 @@ export default function AdvanceActionModal({
           {error && (
             <div className="p-2.5 rounded-md bg-rose-500/10 border border-rose-500/25 text-xs text-rose-600 dark:text-rose-400">
               {error}
-            </div>
-          )}
-
-          {isDisburse && (
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-foreground">
-                UTR / Transaction Reference <span className="font-normal text-muted-foreground">(Optional)</span>
-              </label>
-              <input
-                type="text"
-                value={disbursementRef}
-                onChange={(e) => setDisbursementRef(e.target.value)}
-                placeholder="e.g. UTR42910482910 or Cash"
-                className="w-full h-9 px-3 text-xs font-mono rounded-md border border-border bg-background focus:outline-none focus:ring-2 focus:ring-primary/25"
-              />
             </div>
           )}
 

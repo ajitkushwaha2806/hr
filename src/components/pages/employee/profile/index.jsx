@@ -97,7 +97,7 @@ export default function EmployeeProfileView({ employee, officeLocation, todayPun
     : "Not configured";
 
   return (
-    <div className="w-full min-h-screen bg-slate-50/60 dark:bg-zinc-950 p-3 sm:p-5 lg:p-6 space-y-4 max-w-4xl mx-auto">
+    <div className="flex flex-col m-0 sm:m-4 space-y-3 sm:space-y-4 min-w-0 pb-6">
       <ProfileHeroHeader
         fullName={fullName}
         avatarUrl={avatar || employee?.avatar}
@@ -116,13 +116,13 @@ export default function EmployeeProfileView({ employee, officeLocation, todayPun
         icon={User}
         tag="Basic Info"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
           <ProfileFieldItem icon={User} label="Full Legal Name" value={fullName} />
-          <ProfileFieldItem icon={Mail} label="Work Email" value={empEmail} />
           <ProfileFieldItem icon={Phone} label="Phone Number" value={empPhone} />
+          <ProfileFieldItem icon={Mail} label="Work Email" value={empEmail} colSpan={2} />
           <ProfileFieldItem icon={BadgeCheck} label="Gender" value={empGender} />
           <ProfileFieldItem icon={Calendar} label="Date of Birth" value={dateOfBirth} />
-          <ProfileFieldItem icon={Globe} label="Country / Region" value={country} />
+          <ProfileFieldItem icon={Globe} label="Country / Region" value={country} colSpan={2} />
         </div>
       </ProfileSectionCard>
 
@@ -131,24 +131,24 @@ export default function EmployeeProfileView({ employee, officeLocation, todayPun
         icon={Briefcase}
         tag="Job Record"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
           <ProfileFieldItem icon={Briefcase} label="Employee ID" value={empId} isMono />
           <ProfileFieldItem icon={Building2} label="Department" value={empDept} />
           <ProfileFieldItem icon={User} label="Designation / Role" value={empRole} />
           <ProfileFieldItem icon={BadgeCheck} label="Employment Type" value={empType} />
           <ProfileFieldItem icon={Shield} label="Access Role" value={systemRole} />
           <ProfileFieldItem icon={Calendar} label="Date of Joining" value={joiningDate} />
-          <ProfileFieldItem 
-            icon={CheckCircle2} 
-            label="Current Status" 
-            value={empStatus} 
-            highlightColor="text-emerald-600 dark:text-emerald-400" 
+          <ProfileFieldItem
+            icon={CheckCircle2}
+            label="Current Status"
+            value={empStatus}
+            highlightColor="text-emerald-600 dark:text-emerald-400"
           />
-          <ProfileFieldItem 
-            icon={Building2} 
-            label="Organization ID" 
-            value={orgId} 
-            isMono 
+          <ProfileFieldItem
+            icon={Building2}
+            label="Organization ID"
+            value={orgId}
+            isMono
           />
           <ProfileFieldItem
             icon={MapPin}
@@ -164,16 +164,16 @@ export default function EmployeeProfileView({ employee, officeLocation, todayPun
         icon={Home}
         tag="Residence"
       >
-        <div className="space-y-2.5">
-          <ProfileFieldItem 
-            icon={Home} 
-            label="Current Residential Address" 
-            value={currentAddressStr} 
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
+          <ProfileFieldItem
+            icon={Home}
+            label="Current Residential Address"
+            value={currentAddressStr}
           />
-          <ProfileFieldItem 
-            icon={Landmark} 
-            label="Permanent Address" 
-            value={permAddressStr} 
+          <ProfileFieldItem
+            icon={Landmark}
+            label="Permanent Address"
+            value={permAddressStr}
           />
         </div>
       </ProfileSectionCard>
@@ -183,7 +183,7 @@ export default function EmployeeProfileView({ employee, officeLocation, todayPun
         icon={Landmark}
         tag="Direct Deposit"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
           <ProfileFieldItem icon={User} label="Account Holder Name" value={accHolder} />
           <ProfileFieldItem icon={Landmark} label="Bank Name" value={bankName} />
           <ProfileFieldItem icon={CreditCard} label="Bank Account Number" value={accNumber} isMono />
@@ -198,7 +198,7 @@ export default function EmployeeProfileView({ employee, officeLocation, todayPun
         icon={FileText}
         tag="Govt ID Record"
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
           <ProfileFieldItem
             icon={FileText}
             label="Aadhaar Card Number"

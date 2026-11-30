@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, Building2, Clock, CalendarDays, Calendar, ShieldCheck, User, Sparkles, Settings, Wallet, Banknote, Mail } from "lucide-react";
+import { LayoutDashboard, Users, Building2, Clock, CalendarDays, Calendar, ShieldCheck, User, Sparkles, Settings, Wallet, Banknote, Mail, FileEdit } from "lucide-react";
 
 export const EMPLOYEE_SIDEBAR_CONFIG = {
   portal: "employee",
@@ -28,6 +28,11 @@ export const EMPLOYEE_SIDEBAR_CONFIG = {
         title: "My Leaves",
         url: "/employee/leaves",
         icon: <CalendarDays />,
+      },
+      {
+        title: "Corrections",
+        url: "/employee/attendance-corrections",
+        icon: <FileEdit />,
       },
       {
         title: "Salary Advance",
@@ -91,6 +96,11 @@ export const ADMIN_SIDEBAR_CONFIG = {
         title: "Attendance Logs",
         url: "/admin/attendance",
         icon: <Clock />,
+      },
+      {
+        title: "Corrections",
+        url: "/admin/attendance-corrections",
+        icon: <FileEdit />,
       },
       {
         title: "Calendar",

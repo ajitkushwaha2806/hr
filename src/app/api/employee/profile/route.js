@@ -72,8 +72,9 @@ export const GET = withErrorHandler(async () => {
     date: todayDate,
   }).lean();
 
+  const { salary: _omittedSalary, ...safeEmployee } = employee;
   const formattedEmployee = {
-    ...employee,
+    ...safeEmployee,
     id: employee._id,
     name: `${employee.firstName || ""} ${employee.lastName || ""}`.trim() || employee.name || "Employee",
     hasEnrolledFace: Boolean(employee.avatar || employee.facePhoto),
