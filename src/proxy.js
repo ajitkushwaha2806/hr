@@ -6,6 +6,7 @@ const PUBLIC_PATHS = [
   "/sign-up",
   "/invite",
   "/api/auth",
+  "/api/sso/kravy",
   "/api/organization/invite",
   "/api/webhooks",
   "/api/departments",

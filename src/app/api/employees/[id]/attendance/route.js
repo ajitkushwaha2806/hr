@@ -515,10 +515,17 @@ export const PATCH = withErrorHandler(async (req, { params }) => {
   if (!id) throw new BadRequestError("Employee ID is required");
 
   const body = await req.json();
-  const { date, status, note } = body;
+  const { date, dates, status, note } = body;
 
-  if (!date || typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    throw new BadRequestError("Valid date string in YYYY-MM-DD format is required");
+  const dateList = Array.isArray(dates) && dates.length > 0 ? dates : date ? [date] : [];
+  if (dateList.length === 0 || dateList.length > 62) {
+    throw new BadRequestError("Please provide between 1 and 62 valid dates in YYYY-MM-DD format");
+  }
+
+  for (const d of dateList) {
+    if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+      throw new BadRequestError(`Invalid date string "${d}". Must be in YYYY-MM-DD format`);
+    }
   }
 
   const validStatuses = [
@@ -575,58 +582,107 @@ export const PATCH = withErrorHandler(async (req, { params }) => {
   const adminName =
     `${clerkUser?.firstName || ""} ${clerkUser?.lastName || ""}`.trim() || clerkUser?.username || "Admin";
 
+  const nowAt = new Date();
+
   // Reset case
   if (status === "RESET") {
+    const resetFields = {
+      "manualOverride.isOverridden": false,
+      "manualOverride.status": null,
+      "manualOverride.note": note || "Reset to automatic biometric calculation by Admin",
+      "manualOverride.overriddenBy": clerkUser?.id || "admin",
+      "manualOverride.overriddenByName": adminName,
+      "manualOverride.overriddenAt": nowAt,
+    };
+
+    if (dateList.length === 1) {
+      const updated = await AttendancePunch.findOneAndUpdate(
+        { employeeId: employeeObjectId, date: dateList[0] },
+        { $set: resetFields },
+        { new: true }
+      );
+      return successResponse(updated, "Attendance status reset to automatic calculation.");
+    }
+
+    await AttendancePunch.bulkWrite(
+      dateList.map((d) => ({
+        updateOne: {
+          filter: { employeeId: employeeObjectId, date: d },
+          update: { $set: resetFields },
+        },
+      }))
+    );
+    return successResponse(
+      { updatedCount: dateList.length, dates: dateList, status },
+      `Reset attendance status for ${dateList.length} days.`
+    );
+  }
+
+  // Set manual override (single or bulk)
+  if (dateList.length === 1) {
+    const d = dateList[0];
     const updated = await AttendancePunch.findOneAndUpdate(
       {
+        organizationId: effectiveOrgId,
         employeeId: employeeObjectId,
-        date,
+        date: d,
       },
       {
         $set: {
-          "manualOverride.isOverridden": false,
-          "manualOverride.status": null,
-          "manualOverride.note": note || "Reset to automatic biometric calculation by Admin",
-          "manualOverride.overriddenBy": clerkUser?.id || "admin",
-          "manualOverride.overriddenByName": adminName,
-          "manualOverride.overriddenAt": new Date(),
+          organizationId: effectiveOrgId,
+          employeeId: employeeObjectId,
+          clerkId: employee.clerkId || null,
+          date: d,
+          manualOverride: {
+            isOverridden: true,
+            status,
+            note: note || `Manual override set to ${status} by Admin`,
+            overriddenBy: clerkUser?.id || "admin",
+            overriddenByName: adminName,
+            overriddenAt: nowAt,
+          },
         },
       },
-      { new: true }
+      {
+        upsert: true,
+        new: true,
+        setDefaultsOnInsert: true,
+      }
     );
-
-    return successResponse(updated, "Attendance status reset to automatic calculation.");
+    return successResponse(updated, `Attendance status for ${d} updated to ${status} by Admin.`);
   }
 
-  // Set manual override
-  const updated = await AttendancePunch.findOneAndUpdate(
-    {
-      organizationId: effectiveOrgId,
-      employeeId: employeeObjectId,
-      date,
-    },
-    {
-      $set: {
-        organizationId: effectiveOrgId,
-        employeeId: employeeObjectId,
-        clerkId: employee.clerkId || null,
-        date,
-        manualOverride: {
-          isOverridden: true,
-          status,
-          note: note || `Manual override set to ${status} by Admin`,
-          overriddenBy: clerkUser?.id || "admin",
-          overriddenByName: adminName,
-          overriddenAt: new Date(),
+  await AttendancePunch.bulkWrite(
+    dateList.map((d) => ({
+      updateOne: {
+        filter: {
+          organizationId: effectiveOrgId,
+          employeeId: employeeObjectId,
+          date: d,
         },
+        update: {
+          $set: {
+            organizationId: effectiveOrgId,
+            employeeId: employeeObjectId,
+            clerkId: employee.clerkId || null,
+            date: d,
+            manualOverride: {
+              isOverridden: true,
+              status,
+              note: note || `Bulk override set to ${status} by Admin`,
+              overriddenBy: clerkUser?.id || "admin",
+              overriddenByName: adminName,
+              overriddenAt: nowAt,
+            },
+          },
+        },
+        upsert: true,
       },
-    },
-    {
-      upsert: true,
-      new: true,
-      setDefaultsOnInsert: true,
-    }
+    }))
   );
 
-  return successResponse(updated, `Attendance status for ${date} updated to ${status} by Admin.`);
+  return successResponse(
+    { updatedCount: dateList.length, dates: dateList, status },
+    `Updated ${dateList.length} days to ${status} by Admin.`
+  );
 });

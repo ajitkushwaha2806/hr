@@ -15,6 +15,7 @@ import {
   ChevronDown,
   FileText,
   Calculator,
+  CalendarCheck2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,6 +30,7 @@ import {
   EmployeeProfileTab,
   AttendanceLogTable,
   SendEmailModal,
+  BulkAttendanceModal,
 } from "./fragments";
 import OfferLetterModal from "../modals/offer-letter-modal";
 import PayslipModal from "../modals/payslip-modal";
@@ -55,6 +57,7 @@ export default function EmployeeDetailView({
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   const [isOfferLetterModalOpen, setIsOfferLetterModalOpen] = useState(false);
   const [isPayslipModalOpen, setIsPayslipModalOpen] = useState(false);
+  const [isBulkAttendanceOpen, setIsBulkAttendanceOpen] = useState(false);
 
   // Hook fetching both employee profile and monthly attendance
   const {
@@ -259,6 +262,19 @@ export default function EmployeeDetailView({
             <Calculator className="size-3.5 text-indigo-600 dark:text-indigo-400" />
             <span className="hidden sm:inline">Payslip</span>
           </Button>
+
+          {allowEdit && !isTeamLead && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsBulkAttendanceOpen(true)}
+              className="h-8 text-xs font-semibold gap-1.5 rounded-md border-border/80 hover:bg-muted active:scale-95 transition-all shadow-2xs px-2.5 sm:px-3 cursor-pointer text-emerald-600 dark:text-emerald-400 hover:border-emerald-500/40"
+              title="Bulk Update Attendance"
+            >
+              <CalendarCheck2 className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span className="hidden sm:inline">Bulk Attendance</span>
+            </Button>
+          )}
 
           <Button
             variant="outline"
@@ -566,6 +582,20 @@ export default function EmployeeDetailView({
         onClose={() => setIsPayslipModalOpen(false)}
         employee={employee}
       />
+
+      {/* Bulk Update Attendance Modal */}
+      {allowEdit && !isTeamLead && (
+        <BulkAttendanceModal
+          isOpen={isBulkAttendanceOpen}
+          onClose={() => setIsBulkAttendanceOpen(false)}
+          employee={employee}
+          employeeId={employeeId}
+          year={year}
+          month={month}
+          dailyBreakdown={attendance?.dailyBreakdown || []}
+          onSuccess={refetchAttendance}
+        />
+      )}
     </div>
   );
 }

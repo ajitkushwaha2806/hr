@@ -19,12 +19,41 @@ import {
   ChevronsLeft,
   ChevronsRight,
   BarChart3,
+  CalendarDays,
+  Check,
+  Clock,
+  AlertCircle,
+  ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useEmployees } from "@/store/hooks/useEmployee";
 import useNotification from "@/store/hooks/useNotification";
 import PayslipModal from "@/components/pages/admin/employees/modals/payslip-modal";
+
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+function formatDayRanges(days = []) {
+  if (!Array.isArray(days) || days.length === 0) return "";
+  const sorted = [...days].sort((a, b) => a - b);
+  const ranges = [];
+  let start = sorted[0];
+  let end = sorted[0];
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i] === end + 1) {
+      end = sorted[i];
+    } else {
+      ranges.push(start === end ? `${start}` : `${start}–${end}`);
+      start = sorted[i];
+      end = sorted[i];
+    }
+  }
+  ranges.push(start === end ? `${start}` : `${start}–${end}`);
+  return ranges.join(", ");
+}
 
 function formatINR(amount) {
   const num = Number(amount) || 0;
@@ -92,6 +121,11 @@ export default function PayrollManagement() {
   const [isSavingBulk, setIsSavingBulk] = useState(false);
   const [payslipEmployee, setPayslipEmployee] = useState(null);
 
+  const nowDate = useMemo(() => new Date(), []);
+  const [selectedYear, setSelectedYear] = useState(() => nowDate.getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState(() => nowDate.getMonth() + 1);
+  const [monthlySearch, setMonthlySearch] = useState("");
+
   // Debounce search query before hitting /api/employees
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -130,6 +164,63 @@ export default function PayrollManagement() {
       return res?.data?.data || res?.data || {};
     },
   });
+
+  // Month-wise attendance & expected salary calculation (single LOP, max 4 leaves auto-adjusted)
+  const {
+    data: monthlyPayroll,
+    isLoading: isMonthlyLoading,
+    isFetching: isMonthlyFetching,
+    refetch: refetchMonthly,
+  } = useQuery({
+    queryKey: ["payroll-monthly", selectedYear, selectedMonth],
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const res = await axios.get(
+        `/api/admin/payroll/monthly?year=${selectedYear}&month=${selectedMonth}`
+      );
+      return res?.data?.data || res?.data || {};
+    },
+  });
+
+  const monthlyByEmpId = useMemo(() => {
+    const map = {};
+    for (const rec of monthlyPayroll?.records || []) {
+      map[rec._id] = rec;
+    }
+    return map;
+  }, [monthlyPayroll]);
+
+  const filteredMonthlyRecords = useMemo(() => {
+    const list = monthlyPayroll?.records || [];
+    const q = monthlySearch.toLowerCase().trim();
+    if (!q) return list;
+    return list.filter(
+      (r) =>
+        r.name?.toLowerCase().includes(q) ||
+        r.employeeId?.toLowerCase().includes(q) ||
+        r.department?.toLowerCase().includes(q) ||
+        r.designation?.toLowerCase().includes(q)
+    );
+  }, [monthlyPayroll, monthlySearch]);
+
+  const handlePrevMonth = () => {
+    if (selectedMonth === 1) {
+      setSelectedMonth(12);
+      setSelectedYear((y) => y - 1);
+    } else {
+      setSelectedMonth((m) => m - 1);
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (selectedMonth === 12) {
+      setSelectedMonth(1);
+      setSelectedYear((y) => y + 1);
+    } else {
+      setSelectedMonth((m) => m + 1);
+    }
+  };
 
   const getEffectiveSalary = useCallback(
     (emp) => {
@@ -220,9 +311,10 @@ export default function PayrollManagement() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["employees"] }),
         queryClient.invalidateQueries({ queryKey: ["payroll-analytics"] }),
+        queryClient.invalidateQueries({ queryKey: ["payroll-monthly"] }),
         queryClient.invalidateQueries({ queryKey: ["payslip-modal-db"] }),
       ]);
-      await Promise.all([refetch?.(), refetchAnalytics?.()]);
+      await Promise.all([refetch?.(), refetchAnalytics?.(), refetchMonthly?.()]);
 
       notify.success?.(
         `Saved salary updates for ${pendingUpdates.length} employee${
@@ -243,8 +335,8 @@ export default function PayrollManagement() {
   return (
     <div className="flex flex-col m-0 sm:m-4 space-y-4 min-w-0 pb-3 sm:pb-6">
       <div className="bg-white dark:bg-zinc-900 p-2.5 sm:p-5 rounded-none sm:rounded-md border-y sm:border border-border/40 shadow-xs min-w-0 space-y-4 sm:space-y-5">
-        {/* Mobile-App Style Two-Tab Switcher */}
-        <div className="grid grid-cols-2 gap-1 p-1 rounded-md bg-muted/60 border border-border/50 max-w-xs">
+        {/* Mobile-App Style Three-Tab Switcher */}
+        <div className="grid grid-cols-3 gap-1 p-1 rounded-md bg-muted/60 border border-border/50 max-w-md">
           <button
             type="button"
             onClick={() => setActiveTab("payroll")}
@@ -256,6 +348,18 @@ export default function PayrollManagement() {
           >
             <Wallet className="size-3.5 text-primary" />
             <span>Payroll</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("monthly")}
+            className={`py-2 px-3 rounded-md text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              activeTab === "monthly"
+                ? "bg-white dark:bg-zinc-800 text-foreground shadow-2xs"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <CalendarDays className="size-3.5 text-primary" />
+            <span className="truncate">Monthly Sheet</span>
           </button>
           <button
             type="button"
@@ -384,6 +488,7 @@ export default function PayrollManagement() {
                   <th className="py-2.5 px-3 w-[220px]">Monthly Gross Pay (₹)</th>
                   <th className="py-2.5 px-3">Est. PF / PT</th>
                   <th className="py-2.5 px-3">Est. Net / Mo</th>
+                  <th className="py-2.5 px-3">Expected ({MONTH_NAMES[selectedMonth - 1]?.slice(0, 3)})</th>
                   <th className="py-2.5 px-3">Annual (12m)</th>
                   <th className="py-2.5 px-3.5 text-right">Payslip</th>
                 </tr>
@@ -392,14 +497,14 @@ export default function PayrollManagement() {
                 {isLoading ? (
                   Array.from({ length: 6 }).map((_, idx) => (
                     <tr key={`skeleton-${idx}`} className="animate-pulse">
-                      <td colSpan={7} className="py-4 px-3.5">
+                      <td colSpan={8} className="py-4 px-3.5">
                         <div className="h-5 bg-muted/50 rounded-md w-full" />
                       </td>
                     </tr>
                   ))
                 ) : employees.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-10 text-center text-muted-foreground">
+                    <td colSpan={8} className="py-10 text-center text-muted-foreground">
                       No employees match your current filter.
                     </td>
                   </tr>
@@ -490,6 +595,28 @@ export default function PayrollManagement() {
 
                         <td className="py-2.5 px-3 font-semibold text-foreground whitespace-nowrap">
                           {formatINR(net)}
+                        </td>
+
+                        <td className="py-2.5 px-3 whitespace-nowrap">
+                          {(() => {
+                            const mRec = monthlyByEmpId[emp._id];
+                            if (!mRec) return <span className="text-muted-foreground">—</span>;
+                            const expVal = isModified
+                              ? Math.max(0, net - (mRec.netLopDays > 0 ? Math.round((currSalary / mRec.totalDaysInMonth) * mRec.netLopDays) : 0))
+                              : mRec.expectedSalary;
+                            return (
+                              <div className="space-y-0.5">
+                                <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                                  {formatINR(expVal)}
+                                </span>
+                                {mRec.netLopDays > 0 && (
+                                  <span className="block text-[10px] text-rose-600 dark:text-rose-400">
+                                    -{mRec.netLopDays}d LOP
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </td>
 
                         <td className="py-2.5 px-3 text-muted-foreground font-medium whitespace-nowrap">
@@ -598,6 +725,12 @@ export default function PayrollManagement() {
                     <div className="text-right">
                       <span className="text-[10px] text-muted-foreground block">Est. Net / Mo</span>
                       <span className="text-xs font-bold text-foreground">{formatINR(net)}</span>
+                      {monthlyByEmpId[emp._id] && (
+                        <span className="block text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">
+                          Exp ({MONTH_NAMES[selectedMonth - 1]?.slice(0, 3)}):{" "}
+                          {formatINR(monthlyByEmpId[emp._id].expectedSalary)}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -698,6 +831,455 @@ export default function PayrollManagement() {
             </Button>
           </div>
         </div>
+          </div>
+        )}
+
+        {activeTab === "monthly" && (
+          <div className="space-y-4 sm:space-y-5">
+            {/* Month / Year Switcher + Refresh */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="inline-flex items-center bg-muted/40 border border-border/80 rounded-md p-0.5 shadow-2xs">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={handlePrevMonth}
+                    className="size-7 rounded text-muted-foreground hover:text-foreground cursor-pointer"
+                    title="Previous Month"
+                  >
+                    <ChevronLeft className="size-3.5" />
+                  </Button>
+                  <Select
+                    value={String(selectedMonth)}
+                    onValueChange={(v) => setSelectedMonth(Number(v))}
+                  >
+                    <SelectTrigger className="h-7 border-0 shadow-none px-2 text-xs font-semibold bg-transparent cursor-pointer w-[115px]">
+                      <SelectValue>{MONTH_NAMES[selectedMonth - 1]}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MONTH_NAMES.map((mName, idx) => (
+                        <SelectItem key={mName} value={String(idx + 1)} className="text-xs">
+                          {mName}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select
+                    value={String(selectedYear)}
+                    onValueChange={(v) => setSelectedYear(Number(v))}
+                  >
+                    <SelectTrigger className="h-7 border-0 shadow-none px-2 text-xs font-semibold bg-transparent cursor-pointer w-[76px]">
+                      <SelectValue>{selectedYear}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {[2025, 2026, 2027].map((yr) => (
+                        <SelectItem key={yr} value={String(yr)} className="text-xs">
+                          {yr}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={handleNextMonth}
+                    className="size-7 rounded text-muted-foreground hover:text-foreground cursor-pointer"
+                    title="Next Month"
+                  >
+                    <ChevronRight className="size-3.5" />
+                  </Button>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => refetchMonthly()}
+                  disabled={isMonthlyFetching}
+                  className="h-8 w-8 p-0 rounded-md border-border/60 cursor-pointer"
+                  title="Recalculate monthly sheet"
+                >
+                  <RefreshCw className={`size-3.5 ${isMonthlyFetching ? "animate-spin" : ""}`} />
+                </Button>
+              </div>
+
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-blue-500/10 border border-blue-500/20 text-[11px] font-medium text-blue-700 dark:text-blue-300">
+                <ShieldCheck className="size-3.5 shrink-0" />
+                <span>Single LOP (1x) per absent · 0.5x per half day · Max 4 leaves/mo auto-adjusted</span>
+              </div>
+            </div>
+
+            {/* Monthly Summary Cards */}
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-3">
+              <div className="p-2.5 sm:p-3.5 rounded-md border border-emerald-200/80 dark:border-emerald-900/50 bg-emerald-50/40 dark:bg-emerald-950/20 space-y-1 min-w-0">
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+                    Expected Payout
+                  </span>
+                  <Wallet className="size-3.5 sm:size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                </div>
+                <div className="text-base sm:text-xl font-bold text-foreground tracking-tight truncate">
+                  {formatINR(monthlyPayroll?.summary?.totalExpectedSalary || 0)}
+                </div>
+                <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate">
+                  Base: {formatINR(monthlyPayroll?.summary?.totalBasePayroll || 0)}
+                </p>
+              </div>
+
+              <div className="p-2.5 sm:p-3.5 rounded-md border border-rose-200/80 dark:border-rose-900/50 bg-rose-50/40 dark:bg-rose-950/20 space-y-1 min-w-0">
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+                    LOP Deductions
+                  </span>
+                  <AlertCircle className="size-3.5 sm:size-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                </div>
+                <div className="text-base sm:text-xl font-bold text-foreground tracking-tight truncate">
+                  {formatINR(monthlyPayroll?.summary?.totalLopDeduction || 0)}
+                </div>
+                <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate">
+                  After 4-leave adjustment
+                </p>
+              </div>
+
+              <div className="p-2.5 sm:p-3.5 rounded-md border border-amber-200/80 dark:border-amber-900/50 bg-amber-50/40 dark:bg-amber-950/20 space-y-1 min-w-0">
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+                    Adjusted Absents
+                  </span>
+                  <Check className="size-3.5 sm:size-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                </div>
+                <div className="text-base sm:text-xl font-bold text-foreground tracking-tight truncate">
+                  {monthlyPayroll?.summary?.totalAdjustedLeaves || 0}d
+                </div>
+                <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate">
+                  Covered by 4-leave cap
+                </p>
+              </div>
+
+              <div className="p-2.5 sm:p-3.5 rounded-md border border-border/70 bg-card space-y-1 min-w-0">
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="text-[10px] sm:text-[11px] font-semibold text-muted-foreground uppercase tracking-wider truncate">
+                    Month Calendar
+                  </span>
+                  <CalendarDays className="size-3.5 sm:size-4 text-primary shrink-0" />
+                </div>
+                <div className="text-base sm:text-xl font-bold text-foreground tracking-tight truncate">
+                  {monthlyPayroll?.calendarWorkingDaysCount || 0} Working
+                </div>
+                <p className="text-[10px] sm:text-[11px] text-muted-foreground truncate">
+                  {monthlyPayroll?.totalDaysInMonth || 30} total days in{" "}
+                  {MONTH_NAMES[selectedMonth - 1]?.slice(0, 3)}
+                </p>
+              </div>
+            </div>
+
+            {/* Search Bar */}
+            <div className="relative w-full sm:max-w-xs min-w-0">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Search employee, ID, department..."
+                value={monthlySearch}
+                onChange={(e) => setMonthlySearch(e.target.value)}
+                className="w-full h-9 sm:h-8.5 pl-8.5 pr-8 text-xs bg-background border border-border rounded-md placeholder:text-muted-foreground outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+              />
+              {monthlySearch && (
+                <button
+                  type="button"
+                  onClick={() => setMonthlySearch("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <X className="size-3" />
+                </button>
+              )}
+            </div>
+
+            {/* Desktop Monthly Attendance & Salary Table */}
+            <div className="hidden md:block border border-border/70 rounded-md overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-muted/40 border-b border-border/70 text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">
+                      <th className="py-2.5 px-3.5">Employee</th>
+                      <th className="py-2.5 px-3">Present</th>
+                      <th className="py-2.5 px-3">Half Day</th>
+                      <th className="py-2.5 px-3">Absent</th>
+                      <th className="py-2.5 px-3">Adj / LOP</th>
+                      <th className="py-2.5 px-3">Base / Ded.</th>
+                      <th className="py-2.5 px-3 text-right">Expected</th>
+                      <th className="py-2.5 px-3.5 text-right">Payslip</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/50">
+                    {isMonthlyLoading ? (
+                      Array.from({ length: 6 }).map((_, idx) => (
+                        <tr key={`m-tab-skel-${idx}`} className="animate-pulse">
+                          <td colSpan={8} className="py-3.5 px-3.5">
+                            <div className="h-5 bg-muted/50 rounded-md w-full" />
+                          </td>
+                        </tr>
+                      ))
+                    ) : filteredMonthlyRecords.length === 0 ? (
+                      <tr>
+                        <td colSpan={8} className="py-10 text-center text-muted-foreground">
+                          No employees match your current search.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredMonthlyRecords.map((rec) => {
+                        const presentRange = formatDayRanges(rec.presentDates);
+                        const halfRange = formatDayRanges(rec.halfDayDates);
+                        const absentRange = formatDayRanges(rec.absentDates);
+                        const statDed = (rec.pf || 0) + (rec.pt || 0);
+
+                        return (
+                          <tr
+                            key={rec._id}
+                            className="hover:bg-muted/20 transition-colors align-middle"
+                          >
+                            <td className="py-2.5 px-3.5">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <PayrollAvatar avatar={rec.avatar} name={rec.name} />
+                                <div className="min-w-0">
+                                  <p className="font-semibold text-foreground truncate max-w-[160px]">
+                                    {rec.name}
+                                  </p>
+                                  <p className="text-[11px] text-muted-foreground truncate">
+                                    {rec.employeeId} · {rec.department}
+                                  </p>
+                                </div>
+                              </div>
+                            </td>
+
+                            <td className="py-2.5 px-3 max-w-[170px]">
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                                  {rec.fullDaysPresent}d
+                                </span>
+                                <span className="text-[10.5px] text-muted-foreground tabular-nums">
+                                  ({rec.effectivePresentDays}d eff)
+                                </span>
+                              </div>
+                              {presentRange ? (
+                                <p
+                                  className="text-[10.5px] text-muted-foreground font-mono truncate mt-0.5"
+                                  title={`Present days: ${rec.presentDates.join(", ")}`}
+                                >
+                                  {presentRange}
+                                </p>
+                              ) : (
+                                <p className="text-[10.5px] text-muted-foreground/60 mt-0.5">—</p>
+                              )}
+                            </td>
+
+                            <td className="py-2.5 px-3 max-w-[120px]">
+                              {rec.halfDaysPresent > 0 ? (
+                                <>
+                                  <span className="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400 tabular-nums">
+                                    <Clock className="size-3 shrink-0" />
+                                    {rec.halfDaysPresent}d
+                                  </span>
+                                  {halfRange && (
+                                    <p
+                                      className="text-[10.5px] text-muted-foreground font-mono truncate mt-0.5"
+                                      title={`Half days: ${rec.halfDayDates.join(", ")}`}
+                                    >
+                                      {halfRange}
+                                    </p>
+                                  )}
+                                </>
+                              ) : (
+                                <span className="text-muted-foreground/60">—</span>
+                              )}
+                            </td>
+
+                            <td className="py-2.5 px-3 max-w-[160px]">
+                              {rec.absentDays > 0 ? (
+                                <>
+                                  <span className="font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
+                                    {rec.absentDays}d
+                                  </span>
+                                  {absentRange && (
+                                    <p
+                                      className="text-[10.5px] text-muted-foreground font-mono truncate mt-0.5"
+                                      title={`Absent days: ${rec.absentDates.join(", ")}`}
+                                    >
+                                      {absentRange}
+                                    </p>
+                                  )}
+                                </>
+                              ) : (
+                                <span className="text-muted-foreground/60">0d</span>
+                              )}
+                            </td>
+
+                            <td className="py-2.5 px-3 whitespace-nowrap">
+                              <div className="flex items-center gap-1.5">
+                                {rec.adjustedFromAbsent > 0 && (
+                                  <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-700 dark:text-blue-300 font-semibold text-[10.5px] tabular-nums">
+                                    {rec.adjustedFromAbsent} Adj
+                                  </span>
+                                )}
+                                <span
+                                  className={`inline-flex items-center px-1.5 py-0.5 rounded font-semibold text-[10.5px] tabular-nums ${
+                                    rec.netLopDays > 0
+                                      ? "bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20"
+                                      : "bg-muted/70 text-muted-foreground"
+                                  }`}
+                                >
+                                  {rec.netLopDays} LOP
+                                </span>
+                              </div>
+                            </td>
+
+                            <td className="py-2.5 px-3 whitespace-nowrap">
+                              <p className="font-medium text-foreground tabular-nums">
+                                {formatINR(rec.monthlySalary)}
+                              </p>
+                              {(statDed > 0 || rec.lopAmount > 0) && (
+                                <p className="text-[10.5px] text-muted-foreground tabular-nums mt-0.5">
+                                  {statDed > 0 ? `PF+PT ${formatINR(statDed)}` : ""}
+                                  {statDed > 0 && rec.lopAmount > 0 ? " · " : ""}
+                                  {rec.lopAmount > 0 ? (
+                                    <span className="text-rose-600 dark:text-rose-400">
+                                      LOP -{formatINR(rec.lopAmount)}
+                                    </span>
+                                  ) : null}
+                                </p>
+                              )}
+                            </td>
+
+                            <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                              <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                {formatINR(rec.expectedSalary)}
+                              </span>
+                            </td>
+
+                            <td className="py-2.5 px-3.5 text-right">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  setPayslipEmployee({
+                                    ...rec,
+                                    salary: rec.monthlySalary,
+                                  })
+                                }
+                                className="h-7.5 px-2.5 text-[11px] font-semibold rounded-md gap-1 cursor-pointer"
+                              >
+                                <FileText className="size-3 text-primary" />
+                                <span>Payslip</span>
+                              </Button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Mobile Cards View (< md) */}
+            <div className="md:hidden space-y-2.5">
+              {isMonthlyLoading ? (
+                Array.from({ length: 4 }).map((_, idx) => (
+                  <div key={`m-mon-skel-${idx}`} className="h-36 rounded-md bg-muted/40 animate-pulse" />
+                ))
+              ) : filteredMonthlyRecords.length === 0 ? (
+                <div className="p-8 text-center text-xs text-muted-foreground border border-border/60 rounded-md">
+                  No employees match your current search.
+                </div>
+              ) : (
+                filteredMonthlyRecords.map((rec) => (
+                  <div
+                    key={rec._id}
+                    className="p-3.5 rounded-md border border-border/70 bg-card space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <PayrollAvatar avatar={rec.avatar} name={rec.name} />
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-foreground truncate">{rec.name}</p>
+                          <p className="text-[11px] text-muted-foreground truncate">
+                            {rec.employeeId} · {rec.department}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <span className="text-[10px] text-muted-foreground block">Expected</span>
+                        <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                          {formatINR(rec.expectedSalary)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-1.5 text-center">
+                      <div className="p-1.5 rounded bg-emerald-500/10 border border-emerald-500/20">
+                        <span className="text-[10px] text-muted-foreground block">Present</span>
+                        <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                          {rec.fullDaysPresent}d
+                        </span>
+                      </div>
+                      <div className="p-1.5 rounded bg-amber-500/10 border border-amber-500/20">
+                        <span className="text-[10px] text-muted-foreground block">Half Day</span>
+                        <span className="text-xs font-bold text-amber-700 dark:text-amber-300">
+                          {rec.halfDaysPresent}d
+                        </span>
+                      </div>
+                      <div className="p-1.5 rounded bg-rose-500/10 border border-rose-500/20">
+                        <span className="text-[10px] text-muted-foreground block">
+                          Absent / LOP
+                        </span>
+                        <span className="text-xs font-bold text-rose-700 dark:text-rose-300">
+                          {rec.absentDays} / {rec.netLopDays}d
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="text-[11px] bg-muted/30 p-2 rounded-md border border-border/40 space-y-1">
+                      <p className="text-muted-foreground font-mono break-words">
+                        <strong className="text-foreground font-sans">Present:</strong>{" "}
+                        {rec.presentDates?.length > 0 ? formatDayRanges(rec.presentDates) : "None"}
+                      </p>
+                      {rec.halfDayDates?.length > 0 && (
+                        <p className="text-muted-foreground font-mono break-words">
+                          <strong className="text-foreground font-sans">Half days:</strong>{" "}
+                          {formatDayRanges(rec.halfDayDates)}
+                        </p>
+                      )}
+                      {rec.adjustedFromAbsent > 0 && (
+                        <p className="text-blue-600 dark:text-blue-400 font-medium">
+                          Auto-adjusted {rec.adjustedFromAbsent}d under 4-leave monthly cap
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px] pt-1 border-t border-border/40">
+                      <span className="text-muted-foreground">
+                        Base {formatINR(rec.monthlySalary)}
+                        {rec.lopAmount > 0 ? ` · LOP -${formatINR(rec.lopAmount)}` : ""}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setPayslipEmployee({ ...rec, salary: rec.monthlySalary })
+                        }
+                        className="h-7 px-2 text-[11px] font-semibold rounded-md gap-1 cursor-pointer"
+                      >
+                        <FileText className="size-3 text-primary" />
+                        <span>Payslip</span>
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         )}
 
