@@ -5,6 +5,7 @@ import User from "@/models/User";
 import AttendancePunch from "@/models/AttendancePunch";
 import CalendarDay from "@/models/CalendarDay";
 import Leave from "@/models/Leave";
+import OfficeLocation from "@/models/OfficeLocation";
 import { getAuthContext, getAuthUser, getUserRoleContext } from "@/lib/api/helpers/auth";
 import { withErrorHandler, successResponse, BadRequestError, NotFoundError, ForbiddenError } from "@/lib/api/response-handler";
 
@@ -136,6 +137,18 @@ export const GET = withErrorHandler(async (req, { params }) => {
   })
     .sort({ startDate: 1 })
     .lean();
+
+  // Fetch office location policy (allowed leaves & unused leave pay)
+  const officeLocation = await OfficeLocation.findOne({
+    organizationId: orgId || "default_org",
+  })
+    .select("monthlyAllowedLeaves payForUnusedLeaves")
+    .lean();
+  const maxAllowedLeaves =
+    officeLocation?.monthlyAllowedLeaves != null
+      ? Math.max(0, Math.min(31, Number(officeLocation.monthlyAllowedLeaves) || 0))
+      : 4;
+  const payForUnusedLeaves = Boolean(officeLocation?.payForUnusedLeaves);
 
   // Build a map of date -> punch
   const punchMap = {};
@@ -413,9 +426,15 @@ export const GET = withErrorHandler(async (req, { params }) => {
   const effectivePresentDays = fullDaysPresent + halfDaysPresent * 0.5;
   const effectiveLeaveDays = fullDayLeaves + halfDayLeaves * 0.5;
 
-  // Pay loss metrics
+  // Pay loss metrics (aligned with monthly payroll formula)
   const casualLeaveDays = casualFullDays + casualHalfDays * 0.5;
   const approvedLopDays = lopFullDays + lopHalfDays * 0.5;
+  const halfDayLossDays = halfDaysPresent * 0.5;
+  const totalMissedDays = casualLeaveDays + unapprovedAbsentDays + halfDayLossDays;
+  const coveredByAllowance = Math.min(maxAllowedLeaves, totalMissedDays);
+  const adjustedLopDays = Math.max(0, totalMissedDays - coveredByAllowance) + approvedLopDays;
+  const unusedAllowedLeaves = Math.max(0, maxAllowedLeaves - totalMissedDays);
+
   const doublePayLossDays = 0;
   const penaltyPayLossDays = unapprovedAbsentDays;
   const totalPayLossDays = approvedLopDays + penaltyPayLossDays;
@@ -477,8 +496,12 @@ export const GET = withErrorHandler(async (req, { params }) => {
         doublePayLossDays,
         penaltyPayLossDays,
 
-        // Total Pay Loss Days (Approved LOP [1x] + Unapproved Absences [2x])
+        // Total Pay Loss Days & Leave Allowance Adjustment
         totalPayLossDays,
+        adjustedLopDays,
+        maxAllowedLeaves,
+        unusedAllowedLeaves,
+        payForUnusedLeaves,
         approvedLopDays,
 
         holidays,

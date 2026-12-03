@@ -52,10 +52,31 @@ function buildPayrollFromDb(
   const totalDays = Number(totalDaysOverride) || (monthIdx >= 0 ? getDaysInMonth(year, monthIdx) : 30);
 
   const paidLeaves = Number(attendanceStats?.casualLeaves?.totalDays || 0);
-  const lopDays = Number(attendanceStats?.totalPayLossDays || 0);
+  const lopDays =
+    attendanceStats?.adjustedLopDays != null
+      ? Number(attendanceStats.adjustedLopDays)
+      : Number(attendanceStats?.totalPayLossDays || 0);
+  const unusedAllowedLeaves = Number(attendanceStats?.unusedAllowedLeaves || 0);
+  const payForUnusedLeaves = Boolean(attendanceStats?.payForUnusedLeaves);
   const workedDays = Math.max(0, totalDays - lopDays);
 
   const breakdown = computePayslipBreakdown(S, salaryStructure, lopDays, totalDays);
+
+  const unusedLeaveBonus =
+    payForUnusedLeaves && unusedAllowedLeaves > 0 && S > 0 && totalDays > 0
+      ? Math.round((S / totalDays) * unusedAllowedLeaves)
+      : 0;
+
+  const earningsItems = [...breakdown.earningsItems];
+  if (unusedLeaveBonus > 0) {
+    earningsItems.push({
+      label: `Unused Leave Pay (${unusedAllowedLeaves}d)`,
+      amount: unusedLeaveBonus,
+    });
+  }
+
+  const grossEarnings = breakdown.grossEarnings + unusedLeaveBonus;
+  const netSalary = Math.max(0, grossEarnings - breakdown.totalDeductions);
 
   return {
     month: monthName,
@@ -66,22 +87,22 @@ function buildPayrollFromDb(
     workedDays,
     paidLeaves,
     lopDays,
-    earningsItems: breakdown.earningsItems,
+    earningsItems,
     deductionItems: breakdown.deductionItems,
     basicSalary: breakdown.basicSalary,
     hra: breakdown.hra,
     specialAllowance: breakdown.specialAllowance,
     otherAllowance: 0,
-    bonus: 0,
-    grossEarnings: breakdown.grossEarnings,
+    bonus: unusedLeaveBonus,
+    grossEarnings,
     pf: breakdown.pf,
     pt: breakdown.pt,
     tds: breakdown.tds,
     lopAmount: breakdown.lopAmount,
     otherDeductions: 0,
     totalDeductions: breakdown.totalDeductions,
-    netSalary: breakdown.netSalary,
-    netInWords: numberToWords(breakdown.netSalary),
+    netSalary,
+    netInWords: numberToWords(netSalary),
   };
 }
 
@@ -397,7 +418,22 @@ function PayslipModalInner({ onClose, employee, company }) {
 
         {/* Full-Width Live Payslip Document Preview */}
         <div className="flex-1 min-h-0 bg-zinc-100 dark:bg-zinc-950/80 p-2 sm:p-5 overflow-y-auto overscroll-contain touch-pan-y">
-          <div className="w-full max-w-[650px] mx-auto bg-white text-zinc-900 rounded-md shadow-lg border border-zinc-200 overflow-hidden flex flex-col text-[11px] leading-relaxed font-sans">
+          <div className="relative w-full max-w-[650px] mx-auto bg-white text-zinc-900 rounded-md shadow-lg border border-zinc-200 overflow-hidden flex flex-col text-[11px] leading-relaxed font-sans">
+            {isSyncingPeriod && (
+              <div className="absolute inset-0 z-20 bg-white/80 backdrop-blur-[1.5px] flex flex-col items-center justify-center gap-2.5 p-6">
+                <div className="size-10 rounded-full bg-[#ec694b]/10 border border-[#ec694b]/20 flex items-center justify-center">
+                  <Loader2 className="size-5 animate-spin text-[#ec694b]" />
+                </div>
+                <div className="text-center space-y-0.5">
+                  <p className="text-xs font-bold text-slate-900">
+                    Calculating Salary &amp; Attendance...
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Syncing {selectedMonth} {selectedYear} records
+                  </p>
+                </div>
+              </div>
+            )}
             {/* Top Accent Strip */}
             <div className="h-1.5 w-full bg-[#ec694b]" />
 
@@ -644,7 +680,7 @@ function PayslipModalInner({ onClose, employee, company }) {
               variant="outline"
               size="sm"
               onClick={handleDownload}
-              disabled={isDownloading || !isPeriodUnlocked}
+              disabled={isDownloading || isSyncingPeriod || !isPeriodUnlocked}
               className="flex-1 sm:flex-initial h-8.5 text-xs font-semibold gap-1.5 px-3 rounded-md cursor-pointer border-border hover:bg-muted"
             >
               {isDownloading ? (
@@ -663,7 +699,7 @@ function PayslipModalInner({ onClose, employee, company }) {
             <Button
               size="sm"
               onClick={handleSendEmail}
-              disabled={isSendingEmail || !employeeData.email || !isPeriodUnlocked}
+              disabled={isSendingEmail || isSyncingPeriod || !employeeData.email || !isPeriodUnlocked}
               className="flex-1 sm:flex-initial h-8.5 text-xs font-semibold gap-1.5 px-3 rounded-md cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90"
             >
               {isSendingEmail ? (

@@ -241,27 +241,31 @@ export default function EmployeeDetailView({
 
         {/* Right: Quick Action Buttons */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsOfferLetterModalOpen(true)}
-            className="h-8 text-xs font-semibold gap-1.5 rounded-md border-border/80 hover:bg-muted active:scale-95 transition-all shadow-2xs px-2.5 sm:px-3 cursor-pointer text-blue-600 dark:text-blue-400 hover:border-blue-500/40"
-            title="Generate & Send Offer Letter"
-          >
-            <FileText className="size-3.5 text-blue-600 dark:text-blue-400" />
-            <span className="hidden sm:inline">Offer Letter</span>
-          </Button>
+          {allowEdit && !isTeamLead && (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsOfferLetterModalOpen(true)}
+                className="h-8 text-xs font-semibold gap-1.5 rounded-md border-border/80 hover:bg-muted active:scale-95 transition-all shadow-2xs px-2.5 sm:px-3 cursor-pointer text-blue-600 dark:text-blue-400 hover:border-blue-500/40"
+                title="Generate & Send Offer Letter"
+              >
+                <FileText className="size-3.5 text-blue-600 dark:text-blue-400" />
+                <span className="hidden sm:inline">Offer Letter</span>
+              </Button>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsPayslipModalOpen(true)}
-            className="h-8 text-xs font-semibold gap-1.5 rounded-md border-border/80 hover:bg-muted active:scale-95 transition-all shadow-2xs px-2.5 sm:px-3 cursor-pointer text-indigo-600 dark:text-indigo-400 hover:border-indigo-500/40"
-            title="Generate & Send Monthly Payslip"
-          >
-            <Calculator className="size-3.5 text-indigo-600 dark:text-indigo-400" />
-            <span className="hidden sm:inline">Payslip</span>
-          </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsPayslipModalOpen(true)}
+                className="h-8 text-xs font-semibold gap-1.5 rounded-md border-border/80 hover:bg-muted active:scale-95 transition-all shadow-2xs px-2.5 sm:px-3 cursor-pointer text-indigo-600 dark:text-indigo-400 hover:border-indigo-500/40"
+                title="Generate & Send Monthly Payslip"
+              >
+                <Calculator className="size-3.5 text-indigo-600 dark:text-indigo-400" />
+                <span className="hidden sm:inline">Payslip</span>
+              </Button>
+            </>
+          )}
 
           {allowEdit && !isTeamLead && (
             <Button
@@ -569,19 +573,22 @@ export default function EmployeeDetailView({
         employee={employee}
       />
 
-      {/* Offer Letter Generator Modal */}
-      <OfferLetterModal
-        isOpen={isOfferLetterModalOpen}
-        onClose={() => setIsOfferLetterModalOpen(false)}
-        employee={employee}
-      />
+      {/* Offer Letter & Payslip Generator Modals (Admin only) */}
+      {allowEdit && !isTeamLead && (
+        <>
+          <OfferLetterModal
+            isOpen={isOfferLetterModalOpen}
+            onClose={() => setIsOfferLetterModalOpen(false)}
+            employee={employee}
+          />
 
-      {/* Payslip Generator Modal */}
-      <PayslipModal
-        isOpen={isPayslipModalOpen}
-        onClose={() => setIsPayslipModalOpen(false)}
-        employee={employee}
-      />
+          <PayslipModal
+            isOpen={isPayslipModalOpen}
+            onClose={() => setIsPayslipModalOpen(false)}
+            employee={employee}
+          />
+        </>
+      )}
 
       {/* Bulk Update Attendance Modal */}
       {allowEdit && !isTeamLead && (

@@ -210,8 +210,7 @@ export default function AttendanceTable({
               <th className="p-3.5">Check-In</th>
               <th className="p-3.5">Check-Out</th>
               <th className="p-3.5">Shift Duration</th>
-              <th className="p-3.5">Geofence Distance</th>
-              <th className="p-3.5 pr-4 text-right">Biometric Match</th>
+              <th className="p-3.5 pr-4">Geofence Distance</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
@@ -328,16 +327,10 @@ export default function AttendanceTable({
                     )}
                   </td>
 
-                  <td className="p-3.5 whitespace-nowrap">
+                  <td className="p-3.5 pr-4 whitespace-nowrap">
                     <span className="inline-flex items-center gap-1 text-muted-foreground">
                       <MapPin className="size-3.5 text-amber-500 shrink-0" />
                       <span>{distance}</span>
-                    </span>
-                  </td>
-
-                  <td className="p-3.5 pr-4 text-right whitespace-nowrap">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                      <ShieldCheck className="size-3" /> Rekognition: {confidence}
                     </span>
                   </td>
                 </tr>

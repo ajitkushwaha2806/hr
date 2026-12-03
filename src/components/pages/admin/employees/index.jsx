@@ -14,6 +14,7 @@ import {
   X,
   Plus,
   FileX,
+  ShieldCheck,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { EmployeeFormSheet } from "./fragments";
@@ -30,9 +31,10 @@ import {
   EMPLOYEE_EMPTY_STATE,
   getEmployeeColumns,
 } from "./helpers";
-import { EmployeeStatusSelect } from "./helpers/badges";
+import { EmployeeStatusSelect, TeamLeadBadge } from "./helpers/badges";
 import OfferLetterModal from "./modals/offer-letter-modal";
 import PayslipModal from "./modals/payslip-modal";
+import TeamLeadModal from "./modals/team-lead-modal";
 import { cn } from "@/lib/utils";
 
 // ─── Stat Card ───────────────────────────────────────────────────────────────
@@ -97,6 +99,7 @@ export default function EmployeeManagement() {
   const [employeeToDelete, setEmployeeToDelete] = useState(null);
   const [offerLetterEmployee, setOfferLetterEmployee] = useState(null);
   const [payslipEmployee, setPayslipEmployee] = useState(null);
+  const [teamLeadEmployee, setTeamLeadEmployee] = useState(null);
 
   const {
     employees,
@@ -163,6 +166,7 @@ export default function EmployeeManagement() {
   const filterTabs = useMemo(() => {
     const countMap = {
       all: stats?.total,
+      team_leads: stats?.teamLeads,
       Active: stats?.active,
       Probation: stats?.probation,
       "On Leave": stats?.onLeave,
@@ -180,6 +184,7 @@ export default function EmployeeManagement() {
         onDelete: setEmployeeToDelete,
         onOfferLetter: setOfferLetterEmployee,
         onPayslip: setPayslipEmployee,
+        onManageTeamLead: setTeamLeadEmployee,
         onStatusChange: handleStatusChange,
       }),
     [handleEditEmployee, handleStatusChange]
@@ -236,6 +241,15 @@ export default function EmployeeManagement() {
       const empName =
         row.name || `${row.firstName || ""} ${row.lastName || ""}`.trim() || "Employee";
       const status = row.status || "Active";
+      const isTL = Boolean(row.isTeamLead || row.role === "TEAM_LEAD");
+      const leads = Array.isArray(row.teamLeads) && row.teamLeads.length > 0
+        ? row.teamLeads
+        : row.teamLead
+          ? [row.teamLead]
+          : [];
+      const leadNames = leads
+        .map((tl) => tl.name || `${tl.firstName || ""} ${tl.lastName || ""}`.trim())
+        .filter(Boolean);
 
       return (
         <div
@@ -247,10 +261,22 @@ export default function EmployeeManagement() {
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
               <Asset src={row.avatar} name={empName} className="size-10 rounded-md shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-foreground truncate">{empName}</p>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <p className="text-sm font-bold text-foreground truncate">{empName}</p>
+                  {isTL && <TeamLeadBadge />}
+                </div>
                 <p className="text-[11px] text-muted-foreground truncate">
                   {[row.employeeId, row.designation, row.department].filter(Boolean).join(" · ")}
                 </p>
+                {isTL ? (
+                  <p className="text-[10.5px] font-medium text-violet-700 dark:text-violet-300 truncate mt-0.5">
+                    Manages {row.managedCount || 0} {(row.managedCount || 0) === 1 ? "member" : "members"}
+                  </p>
+                ) : leadNames.length > 0 ? (
+                  <p className="text-[10.5px] text-muted-foreground truncate mt-0.5">
+                    Reports to: {leadNames.join(", ")}
+                  </p>
+                ) : null}
               </div>
             </div>
 
@@ -283,6 +309,20 @@ export default function EmployeeManagement() {
               className="flex items-center gap-1 shrink-0"
               onClick={(e) => e.stopPropagation()}
             >
+              <button
+                type="button"
+                onClick={() => setTeamLeadEmployee(row)}
+                className={cn(
+                  "h-7 px-2 rounded-md border inline-flex items-center gap-1 text-[11px] font-semibold cursor-pointer",
+                  row.isTeamLead || row.role === "TEAM_LEAD"
+                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                    : "border-border/70 bg-background hover:bg-muted text-muted-foreground hover:text-foreground"
+                )}
+                title="Make TL & Assign Team"
+              >
+                <ShieldCheck className="size-3" />
+                <span>TL</span>
+              </button>
               <button
                 type="button"
                 onClick={() => handleEditEmployee(row)}
@@ -473,6 +513,12 @@ export default function EmployeeManagement() {
         isOpen={Boolean(payslipEmployee)}
         onClose={() => setPayslipEmployee(null)}
         employee={payslipEmployee}
+      />
+
+      <TeamLeadModal
+        isOpen={Boolean(teamLeadEmployee)}
+        onClose={() => setTeamLeadEmployee(null)}
+        employee={teamLeadEmployee}
       />
     </div>
   );

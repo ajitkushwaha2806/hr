@@ -25,6 +25,12 @@ export const EMPLOYEE_SIDEBAR_CONFIG = {
         teamLeadOnly: true,
       },
       {
+        title: "Team Leaves",
+        url: "/employee/team-leaves",
+        icon: <CalendarDays />,
+        teamLeadOnly: true,
+      },
+      {
         title: "My Leaves",
         url: "/employee/leaves",
         icon: <CalendarDays />,

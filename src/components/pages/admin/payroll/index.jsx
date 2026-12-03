@@ -36,25 +36,6 @@ const MONTH_NAMES = [
   "July", "August", "September", "October", "November", "December",
 ];
 
-function formatDayRanges(days = []) {
-  if (!Array.isArray(days) || days.length === 0) return "";
-  const sorted = [...days].sort((a, b) => a - b);
-  const ranges = [];
-  let start = sorted[0];
-  let end = sorted[0];
-  for (let i = 1; i < sorted.length; i++) {
-    if (sorted[i] === end + 1) {
-      end = sorted[i];
-    } else {
-      ranges.push(start === end ? `${start}` : `${start}–${end}`);
-      start = sorted[i];
-      end = sorted[i];
-    }
-  }
-  ranges.push(start === end ? `${start}` : `${start}–${end}`);
-  return ranges.join(", ");
-}
-
 function formatINR(amount) {
   const num = Number(amount) || 0;
   return `₹${Math.round(num).toLocaleString("en-IN")}`;
@@ -907,7 +888,11 @@ export default function PayrollManagement() {
 
               <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-blue-500/10 border border-blue-500/20 text-[11px] font-medium text-blue-700 dark:text-blue-300">
                 <ShieldCheck className="size-3.5 shrink-0" />
-                <span>Single LOP (1x) per absent · 0.5x per half day · Max 4 leaves/mo auto-adjusted</span>
+                <span>
+                  Single LOP (1x) per absent · 0.5x per half day · Max{" "}
+                  {monthlyPayroll?.maxAllowedLeaves ?? 4} leaves/mo
+                  {monthlyPayroll?.payForUnusedLeaves ? " · Unused leave pay added" : ""}
+                </span>
               </div>
             </div>
 
@@ -1029,9 +1014,6 @@ export default function PayrollManagement() {
                       </tr>
                     ) : (
                       filteredMonthlyRecords.map((rec) => {
-                        const presentRange = formatDayRanges(rec.presentDates);
-                        const halfRange = formatDayRanges(rec.halfDayDates);
-                        const absentRange = formatDayRanges(rec.absentDates);
                         const statDed = (rec.pf || 0) + (rec.pt || 0);
 
                         return (
@@ -1053,7 +1035,7 @@ export default function PayrollManagement() {
                               </div>
                             </td>
 
-                            <td className="py-2.5 px-3 max-w-[170px]">
+                            <td className="py-2.5 px-3 whitespace-nowrap">
                               <div className="flex items-center gap-1.5">
                                 <span className="font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                                   {rec.fullDaysPresent}d
@@ -1062,54 +1044,24 @@ export default function PayrollManagement() {
                                   ({rec.effectivePresentDays}d eff)
                                 </span>
                               </div>
-                              {presentRange ? (
-                                <p
-                                  className="text-[10.5px] text-muted-foreground font-mono truncate mt-0.5"
-                                  title={`Present days: ${rec.presentDates.join(", ")}`}
-                                >
-                                  {presentRange}
-                                </p>
-                              ) : (
-                                <p className="text-[10.5px] text-muted-foreground/60 mt-0.5">—</p>
-                              )}
                             </td>
 
-                            <td className="py-2.5 px-3 max-w-[120px]">
+                            <td className="py-2.5 px-3 whitespace-nowrap">
                               {rec.halfDaysPresent > 0 ? (
-                                <>
-                                  <span className="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400 tabular-nums">
-                                    <Clock className="size-3 shrink-0" />
-                                    {rec.halfDaysPresent}d
-                                  </span>
-                                  {halfRange && (
-                                    <p
-                                      className="text-[10.5px] text-muted-foreground font-mono truncate mt-0.5"
-                                      title={`Half days: ${rec.halfDayDates.join(", ")}`}
-                                    >
-                                      {halfRange}
-                                    </p>
-                                  )}
-                                </>
+                                <span className="inline-flex items-center gap-1 font-semibold text-amber-700 dark:text-amber-400 tabular-nums">
+                                  <Clock className="size-3 shrink-0" />
+                                  {rec.halfDaysPresent}d
+                                </span>
                               ) : (
                                 <span className="text-muted-foreground/60">—</span>
                               )}
                             </td>
 
-                            <td className="py-2.5 px-3 max-w-[160px]">
+                            <td className="py-2.5 px-3 whitespace-nowrap">
                               {rec.absentDays > 0 ? (
-                                <>
-                                  <span className="font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
-                                    {rec.absentDays}d
-                                  </span>
-                                  {absentRange && (
-                                    <p
-                                      className="text-[10.5px] text-muted-foreground font-mono truncate mt-0.5"
-                                      title={`Absent days: ${rec.absentDates.join(", ")}`}
-                                    >
-                                      {absentRange}
-                                    </p>
-                                  )}
-                                </>
+                                <span className="font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
+                                  {rec.absentDays}d
+                                </span>
                               ) : (
                                 <span className="text-muted-foreground/60">0d</span>
                               )}
@@ -1155,6 +1107,11 @@ export default function PayrollManagement() {
                               <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
                                 {formatINR(rec.expectedSalary)}
                               </span>
+                              {rec.unusedLeaveBonus > 0 && (
+                                <span className="block text-[10px] font-semibold text-blue-600 dark:text-blue-400 tabular-nums">
+                                  +{formatINR(rec.unusedLeaveBonus)} ({rec.unusedAllowedLeaves}d unused)
+                                </span>
+                              )}
                             </td>
 
                             <td className="py-2.5 px-3.5 text-right">
@@ -1214,6 +1171,11 @@ export default function PayrollManagement() {
                         <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">
                           {formatINR(rec.expectedSalary)}
                         </span>
+                        {rec.unusedLeaveBonus > 0 && (
+                          <span className="block text-[10px] font-semibold text-blue-600 dark:text-blue-400">
+                            +{formatINR(rec.unusedLeaveBonus)} ({rec.unusedAllowedLeaves}d unused)
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -1240,23 +1202,12 @@ export default function PayrollManagement() {
                       </div>
                     </div>
 
-                    <div className="text-[11px] bg-muted/30 p-2 rounded-md border border-border/40 space-y-1">
-                      <p className="text-muted-foreground font-mono break-words">
-                        <strong className="text-foreground font-sans">Present:</strong>{" "}
-                        {rec.presentDates?.length > 0 ? formatDayRanges(rec.presentDates) : "None"}
-                      </p>
-                      {rec.halfDayDates?.length > 0 && (
-                        <p className="text-muted-foreground font-mono break-words">
-                          <strong className="text-foreground font-sans">Half days:</strong>{" "}
-                          {formatDayRanges(rec.halfDayDates)}
-                        </p>
-                      )}
-                      {rec.adjustedFromAbsent > 0 && (
-                        <p className="text-blue-600 dark:text-blue-400 font-medium">
-                          Auto-adjusted {rec.adjustedFromAbsent}d under 4-leave monthly cap
-                        </p>
-                      )}
-                    </div>
+                    {rec.adjustedFromAbsent > 0 && (
+                      <div className="text-[11px] bg-blue-500/10 text-blue-600 dark:text-blue-400 font-medium px-2.5 py-1.5 rounded-md border border-blue-500/20">
+                        Auto-adjusted {rec.adjustedFromAbsent}d under{" "}
+                        {monthlyPayroll?.maxAllowedLeaves ?? 4}-leave monthly cap
+                      </div>
+                    )}
 
                     <div className="flex items-center justify-between text-[11px] pt-1 border-t border-border/40">
                       <span className="text-muted-foreground">

@@ -7,8 +7,8 @@ export const GET = withErrorHandler(async (req) => {
   const clerkUser = await getAuthUser();
   const callerContext = await getUserRoleContext(clerkUser, orgId, orgRole);
 
-  if (!callerContext.isAdmin) {
-    throw new ForbiddenError("Admin access required");
+  if (!callerContext.isAdmin && !callerContext.isTeamLead) {
+    throw new ForbiddenError("Admin or Team Lead access required");
   }
 
   const organizationId = orgId || "default_org";
@@ -32,8 +32,8 @@ export const PATCH = withErrorHandler(async (req) => {
   const clerkUser = await getAuthUser();
   const callerContext = await getUserRoleContext(clerkUser, orgId, orgRole);
 
-  if (!callerContext.isAdmin) {
-    throw new ForbiddenError("Admin access required");
+  if (!callerContext.isAdmin && !callerContext.isTeamLead) {
+    throw new ForbiddenError("Admin or Team Lead access required");
   }
 
   const organizationId = orgId || "default_org";

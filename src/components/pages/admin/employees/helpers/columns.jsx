@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { Asset } from "@/components/common/Asset";
-import { MoreHorizontal, Edit, Trash2, Mail, Phone, Landmark, Eye, FileText, Calculator } from "lucide-react";
+import { MoreHorizontal, Edit, Trash2, Mail, Phone, Landmark, Eye, FileText, Calculator, ShieldCheck, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmployeeStatusBadge, EmployeeStatusSelect, DepartmentBadge, EmploymentTypeBadge, TeamLeadBadge } from "./badges";
 import {
@@ -13,7 +13,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 
-export const getEmployeeColumns = ({ onEdit, onDelete, onOfferLetter, onPayslip, onStatusChange, basePath = "/admin/employees", allowEdit = true }) => [
+export const getEmployeeColumns = ({ onEdit, onDelete, onOfferLetter, onPayslip, onManageTeamLead, onStatusChange, basePath = "/admin/employees", allowEdit = true }) => [
   {
     key: "employee",
     header: "Employee",
@@ -39,17 +39,6 @@ export const getEmployeeColumns = ({ onEdit, onDelete, onOfferLetter, onPayslip,
             <Mail className="size-2.5 shrink-0 opacity-60" />
             <span className="truncate">{row.email}</span>
           </span>
-          {((Array.isArray(row.teamLeads) && row.teamLeads.length > 0) || row.teamLead) && (
-            <span className="text-[10px] text-muted-foreground/80 truncate block mt-0.5">
-              TL:{" "}
-              {Array.isArray(row.teamLeads) && row.teamLeads.length > 0
-                ? row.teamLeads
-                    .map((tl) => tl.name || `${tl.firstName || ""} ${tl.lastName || ""}`.trim())
-                    .filter(Boolean)
-                    .join(", ")
-                : row.teamLead.name || `${row.teamLead.firstName || ""} ${row.teamLead.lastName || ""}`.trim()}
-            </span>
-          )}
         </div>
       </Link>
     ),
@@ -83,6 +72,83 @@ export const getEmployeeColumns = ({ onEdit, onDelete, onOfferLetter, onPayslip,
     ),
   },
   {
+    key: "teamReporting",
+    header: "Team / Reporting",
+    render: (row) => {
+      const isTL = Boolean(row.isTeamLead || row.role === "TEAM_LEAD");
+      const managedMembers = Array.isArray(row.managedMembers) ? row.managedMembers : [];
+      const managedCount = Number(row.managedCount ?? managedMembers.length) || 0;
+      const leads = Array.isArray(row.teamLeads) && row.teamLeads.length > 0
+        ? row.teamLeads
+        : row.teamLead
+          ? [row.teamLead]
+          : [];
+      const leadNames = leads
+        .map((tl) => tl.name || `${tl.firstName || ""} ${tl.lastName || ""}`.trim())
+        .filter(Boolean);
+
+      if (isTL) {
+        const preview = managedMembers
+          .slice(0, 2)
+          .map((m) => m.name.split(" ")[0])
+          .join(", ");
+        const extra = managedCount > 2 ? ` +${managedCount - 2}` : "";
+        const fullTitle = managedMembers.map((m) => m.name).join(", ");
+
+        return (
+          <div
+            className="flex flex-col gap-1 min-w-0 max-w-[200px]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => onManageTeamLead?.(row)}
+              title={fullTitle || "Click to assign team members"}
+              className="inline-flex items-center gap-1.5 w-fit px-2 py-0.5 rounded-md text-[11px] font-semibold bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/20 hover:bg-violet-500/20 transition-colors cursor-pointer"
+            >
+              <Users className="size-3 shrink-0" />
+              <span>
+                Manages {managedCount} {managedCount === 1 ? "member" : "members"}
+              </span>
+            </button>
+            {managedCount > 0 ? (
+              <span className="text-[10.5px] text-muted-foreground truncate" title={fullTitle}>
+                Team: {preview}{extra}
+              </span>
+            ) : (
+              <span className="text-[10.5px] text-muted-foreground/70 italic">
+                No members assigned
+              </span>
+            )}
+            {leadNames.length > 0 && (
+              <span className="text-[10px] text-muted-foreground/80 truncate" title={`Reports to: ${leadNames.join(", ")}`}>
+                Reports to: {leadNames.join(", ")}
+              </span>
+            )}
+          </div>
+        );
+      }
+
+      if (leadNames.length > 0) {
+        return (
+          <div className="flex flex-col gap-0.5 min-w-0 max-w-[180px]">
+            <span className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground">
+              Reports to
+            </span>
+            <span
+              className="text-xs font-medium text-foreground truncate"
+              title={leadNames.join(", ")}
+            >
+              {leadNames.join(", ")}
+            </span>
+          </div>
+        );
+      }
+
+      return <span className="text-xs text-muted-foreground/60">—</span>;
+    },
+  },
+  {
     key: "employmentType",
     header: "Type",
     sortable: true,
@@ -102,34 +168,36 @@ export const getEmployeeColumns = ({ onEdit, onDelete, onOfferLetter, onPayslip,
         <EmployeeStatusBadge status={row.status || "Active"} />
       ),
   },
-  {
-    key: "bankDetails",
-    header: "Bank Details",
-    render: (row) => {
-      const bank = row.bankDetails;
-      const hasBank = Boolean(bank?.accountNumber || bank?.bankName || bank?.ifscCode);
-      if (!hasBank) {
-        return (
-          <span className="text-xs text-muted-foreground/60 italic">—</span>
-        );
-      }
-      const last4 = bank.accountNumber ? bank.accountNumber.slice(-4) : "";
-      return (
-        <div className="flex flex-col gap-0.5 min-w-0 sm:min-w-[140px] max-w-full">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <Landmark className="size-3 text-muted-foreground shrink-0" />
-            <span className="font-medium text-xs text-foreground truncate block flex-1">
-              {bank.bankName || "Bank Account"}
-            </span>
-          </div>
-          <span className="text-[11px] font-mono text-muted-foreground truncate pl-4.5 block">
-            {last4 ? `A/C ••••${last4}` : ""}
-            {bank.ifscCode ? (last4 ? ` · ${bank.ifscCode}` : bank.ifscCode) : ""}
-          </span>
-        </div>
-      );
-    },
-  },
+  ...(allowEdit
+    ? [
+        {
+          key: "bankDetails",
+          header: "Bank Details",
+          render: (row) => {
+            const bank = row.bankDetails;
+            const hasBank = Boolean(bank?.accountNumber || bank?.bankName || bank?.ifscCode);
+            if (!hasBank) {
+              return <span className="text-xs text-muted-foreground/60 italic">—</span>;
+            }
+            const last4 = bank.accountNumber ? bank.accountNumber.slice(-4) : "";
+            return (
+              <div className="flex flex-col gap-0.5 min-w-0 sm:min-w-[140px] max-w-full">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Landmark className="size-3 text-muted-foreground shrink-0" />
+                  <span className="font-medium text-xs text-foreground truncate block flex-1">
+                    {bank.bankName || "Bank Account"}
+                  </span>
+                </div>
+                <span className="text-[11px] font-mono text-muted-foreground truncate pl-4.5 block">
+                  {last4 ? `A/C ••••${last4}` : ""}
+                  {bank.ifscCode ? (last4 ? ` · ${bank.ifscCode}` : bank.ifscCode) : ""}
+                </span>
+              </div>
+            );
+          },
+        },
+      ]
+    : []),
   {
     key: "joiningDate",
     header: "Joining Date",
@@ -206,6 +274,19 @@ export const getEmployeeColumns = ({ onEdit, onDelete, onOfferLetter, onPayslip,
           )}
           {allowEdit && (
             <>
+              {onManageTeamLead && (
+                <DropdownMenuItem
+                  onClick={() => onManageTeamLead?.(row)}
+                  className="flex items-center gap-2 cursor-pointer text-xs font-medium py-1.5 text-emerald-600 dark:text-emerald-400"
+                >
+                  <ShieldCheck className="size-3.5" />
+                  <span>
+                    {row.isTeamLead || row.role === "TEAM_LEAD"
+                      ? "Manage Team (TL)"
+                      : "Make TL & Assign Team"}
+                  </span>
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem
                 onClick={() => onEdit?.(row)}
                 className="flex items-center gap-2 cursor-pointer text-xs font-medium py-1.5"

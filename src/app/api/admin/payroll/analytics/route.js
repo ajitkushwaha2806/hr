@@ -1,7 +1,7 @@
 import dbConnect from "@/lib/db";
 import Employee from "@/models/Employee";
 import { getAuthContext, getAuthUser, getUserRoleContext } from "@/lib/api/helpers/auth";
-import { withErrorHandler, successResponse } from "@/lib/api/response-handler";
+import { withErrorHandler, successResponse, ForbiddenError } from "@/lib/api/response-handler";
 
 /**
  * GET /api/admin/payroll/analytics
@@ -11,6 +11,10 @@ export const GET = withErrorHandler(async () => {
   const { orgId, orgRole } = await getAuthContext();
   const clerkUser = await getAuthUser();
   const callerContext = await getUserRoleContext(clerkUser, orgId, orgRole);
+
+  if (!callerContext?.isAdmin) {
+    throw new ForbiddenError("Admin access required to view payroll analytics.");
+  }
 
   const matchQuery = {};
   if (orgId) {

@@ -28,6 +28,7 @@ export const GET = withErrorHandler(async (req, { params }) => {
   if (!callerContext?.isAdmin && employee && typeof employee === "object") {
     const safeEmployee = { ...employee };
     delete safeEmployee.salary;
+    delete safeEmployee.bankDetails;
     return successResponse(safeEmployee, "Employee retrieved successfully");
   }
 

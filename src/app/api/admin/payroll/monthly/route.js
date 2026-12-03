@@ -5,11 +5,11 @@ import CalendarDay from "@/models/CalendarDay";
 import Leave from "@/models/Leave";
 import OfficeLocation from "@/models/OfficeLocation";
 import { getAuthContext, getAuthUser, getUserRoleContext } from "@/lib/api/helpers/auth";
-import { withErrorHandler, successResponse } from "@/lib/api/response-handler";
+import { withErrorHandler, successResponse, ForbiddenError } from "@/lib/api/response-handler";
 import { computePayslipBreakdown, normalizeSalaryStructure } from "@/lib/payroll/salary-structure";
 import { getTodayDateString } from "@/lib/utils";
 
-const MAX_MONTHLY_ALLOWED_LEAVES = 4;
+const DEFAULT_MAX_MONTHLY_ALLOWED_LEAVES = 4;
 
 const DAY_INDEX_TO_NAME = [
   "Sunday",
@@ -31,6 +31,10 @@ export const GET = withErrorHandler(async (req) => {
   const { orgId, orgRole } = await getAuthContext();
   const clerkUser = await getAuthUser();
   const callerContext = await getUserRoleContext(clerkUser, orgId, orgRole);
+
+  if (!callerContext?.isAdmin) {
+    throw new ForbiddenError("Admin access required to view monthly payroll.");
+  }
 
   const { searchParams } = new URL(req.url);
   const todayStr = getTodayDateString("Asia/Kolkata");
@@ -80,8 +84,8 @@ export const GET = withErrorHandler(async (req) => {
       .select("employeeId firstName lastName name avatar email department designation status employmentType salary")
       .sort({ firstName: 1, lastName: 1 })
       .lean(),
-    OfficeLocation.findOne(orgId ? { organizationId: orgId } : {})
-      .select("salaryStructure weeklyOffDays")
+    OfficeLocation.findOne({ organizationId: orgId || "default_org" })
+      .select("salaryStructure weeklyOffDays monthlyAllowedLeaves payForUnusedLeaves")
       .lean(),
     CalendarDay.find({
       year,
@@ -107,6 +111,11 @@ export const GET = withErrorHandler(async (req) => {
   const weeklyOffDays = Array.isArray(officeLocation?.weeklyOffDays)
     ? officeLocation.weeklyOffDays
     : ["Sunday"];
+  const maxAllowedLeaves =
+    officeLocation?.monthlyAllowedLeaves != null
+      ? Math.max(0, Math.min(31, Number(officeLocation.monthlyAllowedLeaves) || 0))
+      : DEFAULT_MAX_MONTHLY_ALLOWED_LEAVES;
+  const payForUnusedLeaves = Boolean(officeLocation?.payForUnusedLeaves);
 
   const calendarMap = {};
   for (const cd of calendarDays) {
@@ -278,12 +287,15 @@ export const GET = withErrorHandler(async (req) => {
     const approvedLopDays = lopFullDays + lopHalfDays * 0.5;
     const halfDayLossDays = halfDaysPresent * 0.5;
 
-    // Max 4 leaves allowed per month:
-    // Even if employee didn't apply for leave and took absent/half-day, adjust against the 4-leave allowance.
+    // Max allowed leaves per month (configured in Settings, default 4):
+    // Even if employee didn't apply for leave and took absent/half-day, adjust against the allowance.
     const totalNonLopLeavesAndAbsents = casualLeaveDays + absentDays + halfDayLossDays;
-    const coveredByAllowance = Math.min(MAX_MONTHLY_ALLOWED_LEAVES, totalNonLopLeavesAndAbsents);
+    const coveredByAllowance = Math.min(maxAllowedLeaves, totalNonLopLeavesAndAbsents);
     const adjustedFromAbsent = Math.max(0, coveredByAllowance - casualLeaveDays);
     const uncoveredDays = Math.max(0, totalNonLopLeavesAndAbsents - coveredByAllowance);
+
+    // Unused allowed leaves (when employee comes to work instead of taking allowed leaves)
+    const unusedAllowedLeaves = Math.max(0, maxAllowedLeaves - totalNonLopLeavesAndAbsents);
 
     // Single LOP (1x) per uncovered absent + 0.5x per uncovered half day + any approved LOP
     const netLopDays = uncoveredDays + approvedLopDays;
@@ -291,8 +303,14 @@ export const GET = withErrorHandler(async (req) => {
     const monthlySalary = Math.max(0, Math.round(Number(emp.salary) || 0));
     const breakdown = computePayslipBreakdown(monthlySalary, salaryStructure, netLopDays, lastDay);
 
+    const unusedLeaveBonus =
+      payForUnusedLeaves && unusedAllowedLeaves > 0 && monthlySalary > 0 && lastDay > 0
+        ? Math.round((monthlySalary / lastDay) * unusedAllowedLeaves)
+        : 0;
+    const expectedSalary = breakdown.netSalary + unusedLeaveBonus;
+
     totalBasePayroll += monthlySalary;
-    totalExpectedSalary += breakdown.netSalary;
+    totalExpectedSalary += expectedSalary;
     totalLopDeduction += breakdown.lopAmount;
     totalAdjustedLeaves += adjustedFromAbsent;
 
@@ -319,6 +337,8 @@ export const GET = withErrorHandler(async (req) => {
       approvedLopDays,
       adjustedFromAbsent,
       coveredByAllowance,
+      unusedAllowedLeaves,
+      unusedLeaveBonus,
       netLopDays,
       presentDates,
       halfDayDates,
@@ -328,7 +348,7 @@ export const GET = withErrorHandler(async (req) => {
       pt: breakdown.pt,
       lopAmount: breakdown.lopAmount,
       totalDeductions: breakdown.totalDeductions,
-      expectedSalary: breakdown.netSalary,
+      expectedSalary,
     };
   });
 
@@ -338,7 +358,8 @@ export const GET = withErrorHandler(async (req) => {
       month,
       totalDaysInMonth: lastDay,
       calendarWorkingDaysCount,
-      maxAllowedLeaves: MAX_MONTHLY_ALLOWED_LEAVES,
+      maxAllowedLeaves,
+      payForUnusedLeaves,
       salaryStructure,
       summary: {
         headcount: records.length,

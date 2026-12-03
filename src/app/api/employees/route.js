@@ -41,6 +41,7 @@ export const GET = withErrorHandler(async (req) => {
       if (!emp || typeof emp !== "object") return emp;
       const safeEmp = { ...emp };
       delete safeEmp.salary;
+      delete safeEmp.bankDetails;
       return safeEmp;
     });
   }

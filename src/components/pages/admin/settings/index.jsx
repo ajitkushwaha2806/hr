@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { AttendanceService } from "@/services/frontend/attendance";
 import GeofenceMapPicker from "@/components/pages/admin/modals/fragments/geofence-map-picker";
 import {
@@ -45,6 +46,7 @@ const TABS = [
 const PRESET_RADII = [50, 100, 200];
 
 export default function CompanySettingsView() {
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("profile");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -116,6 +118,8 @@ export default function CompanySettingsView() {
     halfDayHours: 4.5,
     fullDayHours: 8.0,
     weeklyOffDays: ["Saturday", "Sunday"],
+    monthlyAllowedLeaves: 4,
+    payForUnusedLeaves: false,
 
     // Security & Biometric
     matchThreshold: 75,
@@ -182,9 +186,12 @@ export default function CompanySettingsView() {
         gracePeriod: data.gracePeriod != null ? Number(data.gracePeriod) : 15,
         halfDayHours: data.halfDayHours != null ? Number(data.halfDayHours) : 4.5,
         fullDayHours: data.fullDayHours != null ? Number(data.fullDayHours) : 8.0,
-        weeklyOffDays: Array.isArray(data.weeklyOffDays) && data.weeklyOffDays.length > 0
+        weeklyOffDays: Array.isArray(data.weeklyOffDays)
           ? data.weeklyOffDays
           : ["Saturday", "Sunday"],
+        monthlyAllowedLeaves:
+          data.monthlyAllowedLeaves != null ? Number(data.monthlyAllowedLeaves) : 4,
+        payForUnusedLeaves: Boolean(data.payForUnusedLeaves),
 
         matchThreshold: data.matchThreshold != null ? Number(data.matchThreshold) : 75,
         requireLiveness: data.requireLiveness !== undefined ? Boolean(data.requireLiveness) : true,
@@ -261,9 +268,12 @@ export default function CompanySettingsView() {
           gracePeriod: data.gracePeriod != null ? Number(data.gracePeriod) : 15,
           halfDayHours: data.halfDayHours != null ? Number(data.halfDayHours) : 4.5,
           fullDayHours: data.fullDayHours != null ? Number(data.fullDayHours) : 8.0,
-          weeklyOffDays: Array.isArray(data.weeklyOffDays) && data.weeklyOffDays.length > 0
+          weeklyOffDays: Array.isArray(data.weeklyOffDays)
             ? data.weeklyOffDays
             : ["Saturday", "Sunday"],
+          monthlyAllowedLeaves:
+            data.monthlyAllowedLeaves != null ? Number(data.monthlyAllowedLeaves) : 4,
+          payForUnusedLeaves: Boolean(data.payForUnusedLeaves),
 
           matchThreshold: data.matchThreshold != null ? Number(data.matchThreshold) : 75,
           requireLiveness: data.requireLiveness !== undefined ? Boolean(data.requireLiveness) : true,
@@ -430,6 +440,11 @@ export default function CompanySettingsView() {
         halfDayHours: Number(formData.halfDayHours) || 4.5,
         fullDayHours: Number(formData.fullDayHours) || 8.0,
         weeklyOffDays: formData.weeklyOffDays,
+        monthlyAllowedLeaves: Math.max(
+          0,
+          Math.min(31, Number(formData.monthlyAllowedLeaves ?? 4) || 0)
+        ),
+        payForUnusedLeaves: Boolean(formData.payForUnusedLeaves),
 
         matchThreshold: Number(formData.matchThreshold) || 75,
         requireLiveness: Boolean(formData.requireLiveness),
@@ -454,6 +469,12 @@ export default function CompanySettingsView() {
       ]);
 
       setInitialData({ ...formData });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["payroll-monthly"] }),
+        queryClient.invalidateQueries({ queryKey: ["office-location"] }),
+        queryClient.invalidateQueries({ queryKey: ["payslip-attendance"] }),
+        queryClient.invalidateQueries({ queryKey: ["payslip-modal-db"] }),
+      ]);
       setStatusMessage("All company and document settings saved successfully!");
       setTimeout(() => setStatusMessage(null), 3500);
     } catch (err) {
@@ -1591,6 +1612,65 @@ export default function CompanySettingsView() {
                     </span>
                   </div>
                 </FloatingField>
+              </div>
+
+              {/* Monthly Leave Allowance & Unused Leave Encashment Policy */}
+              <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 items-stretch">
+                <FloatingField
+                  label="Allowed Leaves / Month"
+                  labelBgClassName="bg-card"
+                >
+                  <div className="relative w-full">
+                    <input
+                      type="number"
+                      step="1"
+                      min="0"
+                      max="31"
+                      value={formData.monthlyAllowedLeaves}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        handleChange(
+                          "monthlyAllowedLeaves",
+                          raw === "" ? 0 : Math.max(0, Math.min(31, Number(raw) || 0))
+                        );
+                      }}
+                      className="w-full h-11.5 sm:h-12 text-xs sm:text-sm pl-3 pr-20 bg-transparent border-0 focus:outline-none focus:ring-0 font-mono font-medium rounded-md"
+                    />
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-medium text-muted-foreground">
+                      days / mo
+                    </span>
+                  </div>
+                </FloatingField>
+
+                <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-md border border-border/70 bg-muted/20">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground leading-snug">
+                      Add Pay if Employee Works on Leave
+                    </p>
+                    <p className="text-[11px] text-muted-foreground leading-snug mt-0.5">
+                      {formData.payForUnusedLeaves
+                        ? "Unused allowed leaves add extra daily pay to expected salary."
+                        : "Salary stays capped at base pay even if leaves are unused."}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(formData.payForUnusedLeaves)}
+                    onClick={() =>
+                      handleChange("payForUnusedLeaves", !formData.payForUnusedLeaves)
+                    }
+                    className={`relative inline-flex h-5.5 w-10 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors ${
+                      formData.payForUnusedLeaves ? "bg-primary" : "bg-muted-foreground/30"
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block size-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                        formData.payForUnusedLeaves ? "translate-x-4.5" : "translate-x-0.5"
+                      }`}
+                    />
+                  </button>
+                </div>
               </div>
             </div>
 

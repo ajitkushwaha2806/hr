@@ -1,5 +1,6 @@
 export const EMPLOYEE_STATUS_FILTERS = [
   { id: "all", value: "all", label: "All" },
+  { id: "team_leads", value: "team_leads", label: "Team Leads" },
   { id: "Active", value: "Active", label: "Active" },
   { id: "Probation", value: "Probation", label: "Probation" },
   { id: "On Leave", value: "On Leave", label: "On Leave" },

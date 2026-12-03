@@ -42,7 +42,17 @@ export class EmployeeService {
     }
 
     if (status && status !== "all") {
-      query.status = status;
+      if (status === "team_leads") {
+        const tlFilter = [{ isTeamLead: true }, { role: "TEAM_LEAD" }];
+        if (query.$or) {
+          query.$and = [...(query.$and || []), { $or: query.$or }, { $or: tlFilter }];
+          delete query.$or;
+        } else {
+          query.$or = tlFilter;
+        }
+      } else {
+        query.status = status;
+      }
     }
 
     if (department && department !== "all") {
@@ -92,20 +102,62 @@ export class EmployeeService {
       baseCountFilter._id = { $in: callerContext.managedEmployeeIds };
     }
 
-    const [employees, total, totalAll, activeCount, onLeaveCount, probationCount] = await Promise.all([
-      Employee.find(query)
-        .populate("teamLead", "firstName lastName employeeId email avatar isTeamLead")
-        .populate("teamLeads", "firstName lastName employeeId email avatar isTeamLead")
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limitNum)
-        .lean(),
-      Employee.countDocuments(query),
-      Employee.countDocuments(baseCountFilter),
-      Employee.countDocuments({ ...baseCountFilter, status: "Active" }),
-      Employee.countDocuments({ ...baseCountFilter, status: "On Leave" }),
-      Employee.countDocuments({ ...baseCountFilter, status: "Probation" }),
-    ]);
+    const [employees, total, totalAll, activeCount, onLeaveCount, probationCount, teamLeadsCount] =
+      await Promise.all([
+        Employee.find(query)
+          .populate("teamLead", "firstName lastName employeeId email avatar isTeamLead")
+          .populate("teamLeads", "firstName lastName employeeId email avatar isTeamLead")
+          .sort({ createdAt: -1 })
+          .skip(skip)
+          .limit(limitNum)
+          .lean(),
+        Employee.countDocuments(query),
+        Employee.countDocuments(baseCountFilter),
+        Employee.countDocuments({ ...baseCountFilter, status: "Active" }),
+        Employee.countDocuments({ ...baseCountFilter, status: "On Leave" }),
+        Employee.countDocuments({ ...baseCountFilter, status: "Probation" }),
+        Employee.countDocuments({
+          ...baseCountFilter,
+          $or: [{ isTeamLead: true }, { role: "TEAM_LEAD" }],
+        }),
+      ]);
+
+    // Resolve managed team members for any Team Leads in the current page
+    const tlIdsInPage = employees
+      .filter((e) => e.isTeamLead || e.role === "TEAM_LEAD")
+      .map((e) => e._id);
+
+    const managedByTlMap = {};
+    if (tlIdsInPage.length > 0) {
+      const members = await Employee.find({
+        ...baseCountFilter,
+        $or: [
+          { teamLeads: { $in: tlIdsInPage } },
+          { teamLead: { $in: tlIdsInPage } },
+        ],
+      })
+        .select("firstName lastName employeeId teamLeads teamLead")
+        .lean();
+
+      for (const m of members) {
+        const mInfo = {
+          _id: String(m._id),
+          name: `${m.firstName || ""} ${m.lastName || ""}`.trim() || "Employee",
+          employeeId: m.employeeId || "",
+        };
+        const assignedTlIds = new Set();
+        if (Array.isArray(m.teamLeads)) {
+          m.teamLeads.forEach((id) => id && assignedTlIds.add(String(id)));
+        }
+        if (m.teamLead) assignedTlIds.add(String(m.teamLead));
+
+        for (const tlId of assignedTlIds) {
+          if (String(m._id) === tlId) continue;
+          if (!managedByTlMap[tlId]) managedByTlMap[tlId] = [];
+          managedByTlMap[tlId].push(mInfo);
+        }
+      }
+    }
 
     const employeesWithFullName = employees.map((emp) => {
       const mappedLeads = Array.isArray(emp.teamLeads) && emp.teamLeads.length > 0
@@ -122,11 +174,15 @@ export class EmployeeService {
           ]
         : [];
 
+      const managedMembers = managedByTlMap[String(emp._id)] || [];
+
       return {
         ...emp,
         name: `${emp.firstName || ""} ${emp.lastName || ""}`.trim(),
         teamLead: mappedLeads[0] || null,
         teamLeads: mappedLeads,
+        managedMembers,
+        managedCount: managedMembers.length,
       };
     });
 
@@ -140,6 +196,7 @@ export class EmployeeService {
         active: activeCount,
         onLeave: onLeaveCount,
         probation: probationCount,
+        teamLeads: teamLeadsCount,
       },
     };
   }

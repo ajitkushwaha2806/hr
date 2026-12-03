@@ -234,6 +234,16 @@ const OfficeLocationSchema = new mongoose.Schema(
       type: [String],
       default: ["Saturday", "Sunday"],
     },
+    monthlyAllowedLeaves: {
+      type: Number,
+      default: 4,
+      min: 0,
+      max: 31,
+    },
+    payForUnusedLeaves: {
+      type: Boolean,
+      default: false,
+    },
     requireLiveness: {
       type: Boolean,
       default: true,
