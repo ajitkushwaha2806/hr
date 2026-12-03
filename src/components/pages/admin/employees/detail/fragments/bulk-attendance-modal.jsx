@@ -15,15 +15,13 @@ import {
   Calendar,
   Loader2,
   Ban,
+  X,
 } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Sheet,
+  SheetContent,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Asset } from "@/components/common/Asset";
@@ -43,56 +41,48 @@ const STATUS_OPTIONS = [
     label: "Present",
     icon: CheckCircle2,
     activeCls: "border-emerald-500 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-500/30",
-    dotCls: "bg-emerald-500",
   },
   {
     value: "HALF_DAY",
     label: "Half Day",
     icon: Clock,
     activeCls: "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-300 ring-1 ring-amber-500/30",
-    dotCls: "bg-amber-500",
   },
   {
     value: "ABSENT",
     label: "Absent",
     icon: XCircle,
     activeCls: "border-rose-500 bg-rose-500/10 text-rose-700 dark:text-rose-300 ring-1 ring-rose-500/30",
-    dotCls: "bg-rose-500",
   },
   {
     value: "CASUAL_LEAVE",
     label: "Casual Leave",
     icon: Calendar,
     activeCls: "border-sky-500 bg-sky-500/10 text-sky-700 dark:text-sky-300 ring-1 ring-sky-500/30",
-    dotCls: "bg-sky-500",
   },
   {
     value: "LOP",
     label: "Loss of Pay",
     icon: Ban,
     activeCls: "border-orange-500 bg-orange-500/10 text-orange-700 dark:text-orange-300 ring-1 ring-orange-500/30",
-    dotCls: "bg-orange-500",
   },
   {
     value: "HOLIDAY",
     label: "Holiday",
     icon: Sparkles,
     activeCls: "border-purple-500 bg-purple-500/10 text-purple-700 dark:text-purple-300 ring-1 ring-purple-500/30",
-    dotCls: "bg-purple-500",
   },
   {
     value: "WEEKLY_OFF",
     label: "Weekly Off",
     icon: Coffee,
     activeCls: "border-slate-500 bg-slate-500/10 text-slate-700 dark:text-slate-300 ring-1 ring-slate-500/30",
-    dotCls: "bg-slate-400",
   },
   {
     value: "RESET",
     label: "Reset Auto",
     icon: RotateCcw,
     activeCls: "border-zinc-500 bg-zinc-500/10 text-zinc-700 dark:text-zinc-300 ring-1 ring-zinc-500/30",
-    dotCls: "bg-zinc-400",
   },
 ];
 
@@ -121,7 +111,7 @@ function getDayStatusDot(item) {
   }
 }
 
-function BulkAttendanceModalBody({
+function BulkAttendanceSheetBody({
   employee,
   employeeId,
   year,
@@ -136,8 +126,6 @@ function BulkAttendanceModalBody({
   const [selectedDates, setSelectedDates] = useState([]);
   const [targetStatus, setTargetStatus] = useState("PRESENT");
   const [note, setNote] = useState("");
-  const [rangeStart, setRangeStart] = useState("");
-  const [rangeEnd, setRangeEnd] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const monthName = MONTH_NAMES[month - 1] || "Month";
@@ -162,21 +150,6 @@ function BulkAttendanceModalBody({
   const selectByPredicate = (predicate) => {
     const matched = dailyBreakdown.filter(predicate).map((d) => d.date);
     setSelectedDates(matched);
-  };
-
-  const handleApplyRange = () => {
-    const s = Number(rangeStart);
-    const e = Number(rangeEnd);
-    if (!s || !e || s < 1 || e < 1 || s > dailyBreakdown.length || e > dailyBreakdown.length) {
-      notify.warning("Enter valid day numbers within this month");
-      return;
-    }
-    const low = Math.min(s, e);
-    const high = Math.max(s, e);
-    const matched = dailyBreakdown
-      .filter((d) => d.day >= low && d.day <= high)
-      .map((d) => d.date);
-    setSelectedDates((prev) => Array.from(new Set([...prev, ...matched])).sort());
   };
 
   const handleSubmit = async (e) => {
@@ -207,35 +180,50 @@ function BulkAttendanceModalBody({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col max-h-[88vh]">
-      <DialogHeader className="pb-3 border-b border-border/60">
-        <div className="flex items-center gap-3 pr-6">
-          <div className="size-9 rounded-md bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+    <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 w-full">
+      <SheetTitle className="sr-only">Bulk Update Attendance</SheetTitle>
+
+      {/* Header */}
+      <div className="px-4 sm:px-6 pt-[calc(env(safe-area-inset-top,0px)+1rem)] pb-3.5 border-b border-border/60 shrink-0 flex items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="size-9 rounded-lg bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
             <CalendarCheck2 className="size-4.5" />
           </div>
-          <div className="min-w-0 flex-1">
-            <DialogTitle className="text-sm sm:text-base font-bold leading-tight">
+          <div className="min-w-0">
+            <h3 className="text-sm sm:text-base font-bold leading-tight text-foreground truncate">
               Bulk Update Attendance
-            </DialogTitle>
-            <DialogDescription className="text-[11px] text-muted-foreground truncate mt-0.5">
-              {monthName} {year} · Select days on the calendar and apply a status
-            </DialogDescription>
+            </h3>
+            <p className="text-[11px] text-muted-foreground truncate">
+              {monthName} {year} · Tap days to select
+            </p>
           </div>
-          <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-md bg-muted/50 border border-border/50 shrink-0">
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded-md bg-muted/50 border border-border/50">
             <Asset src={employee?.avatar} name={fullName} className="size-6 rounded-md" />
             <span className="text-xs font-semibold text-foreground max-w-[130px] truncate">
               {fullName}
             </span>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+            title="Close"
+          >
+            <X className="size-4" />
+          </button>
         </div>
-      </DialogHeader>
+      </div>
 
-      <div className="flex-1 overflow-y-auto py-3.5 space-y-4 pr-0.5">
-        {/* Quick Select Presets + Range Picker */}
+      {/* Scrollable Body */}
+      <div className="flex-1 overflow-y-auto px-4 py-3.5 space-y-4 min-w-0">
+        {/* Quick Select Presets */}
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-              1. Select Days ({selectedDates.length} selected)
+              1. Select Days ({selectedDates.length})
             </span>
             <div className="flex items-center gap-1 flex-wrap">
               <button
@@ -288,44 +276,9 @@ function BulkAttendanceModalBody({
             </div>
           </div>
 
-          {/* Quick Day Range Adder */}
-          <div className="flex items-center gap-1.5 bg-muted/30 p-2 rounded-md border border-border/50">
-            <span className="text-[11px] font-medium text-muted-foreground shrink-0">
-              Day range:
-            </span>
-            <Input
-              type="number"
-              min={1}
-              max={dailyBreakdown.length || 31}
-              placeholder="From"
-              value={rangeStart}
-              onChange={(e) => setRangeStart(e.target.value)}
-              className="h-7 w-16 text-xs px-2 rounded-md"
-            />
-            <span className="text-xs text-muted-foreground">to</span>
-            <Input
-              type="number"
-              min={1}
-              max={dailyBreakdown.length || 31}
-              placeholder="To"
-              value={rangeEnd}
-              onChange={(e) => setRangeEnd(e.target.value)}
-              className="h-7 w-16 text-xs px-2 rounded-md"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleApplyRange}
-              className="h-7 px-2.5 text-[11px] font-semibold rounded-md cursor-pointer ml-auto"
-            >
-              Add Range
-            </Button>
-          </div>
-
           {/* Interactive Calendar Grid */}
-          <div className="rounded-md border border-border/60 p-2.5 bg-slate-50/40 dark:bg-zinc-900/40">
-            <div className="grid grid-cols-7 gap-1 mb-1.5">
+          <div className="rounded-xl border border-border/60 p-2 bg-slate-50/40 dark:bg-zinc-900/40">
+            <div className="grid grid-cols-7 gap-1 mb-1">
               {WEEKDAYS.map((wd) => (
                 <div
                   key={wd}
@@ -351,9 +304,9 @@ function BulkAttendanceModalBody({
                     onClick={() => toggleDate(item.date)}
                     title={`${item.date} (${item.status})`}
                     className={cn(
-                      "relative h-9 rounded-md border text-xs font-semibold flex flex-col items-center justify-center transition-all cursor-pointer select-none",
+                      "relative h-9 rounded-lg border text-xs font-semibold flex flex-col items-center justify-center transition-all cursor-pointer select-none",
                       isSelected
-                        ? "border-primary bg-primary text-primary-foreground shadow-xs scale-[1.02]"
+                        ? "border-primary bg-primary text-primary-foreground shadow-xs"
                         : item.isFuture
                           ? "border-border/40 bg-muted/20 text-muted-foreground/60 hover:border-primary/40 hover:text-foreground"
                           : "border-border/60 bg-background text-foreground hover:border-primary/50 hover:bg-primary/5"
@@ -391,7 +344,7 @@ function BulkAttendanceModalBody({
                   type="button"
                   onClick={() => setTargetStatus(opt.value)}
                   className={cn(
-                    "flex items-center gap-2 p-2 rounded-md border text-xs font-semibold transition-all cursor-pointer text-left",
+                    "flex items-center gap-2 p-2.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer text-left min-w-0",
                     isActive
                       ? opt.activeCls
                       : "border-border/60 bg-background text-muted-foreground hover:text-foreground hover:bg-muted/40"
@@ -413,26 +366,27 @@ function BulkAttendanceModalBody({
           <Input
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="e.g. Field visit, biometric sync fix, approved adjustment..."
-            className="h-8.5 text-xs rounded-md"
+            placeholder="e.g. Field visit, biometric sync fix..."
+            className="h-9 text-xs rounded-lg"
           />
         </div>
       </div>
 
-      <DialogFooter className="pt-3 border-t border-border/60 grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+      {/* Sticky Footer */}
+      <div className="px-4 py-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.85rem)] border-t border-border/60 bg-background/95 backdrop-blur-xs grid grid-cols-2 gap-3 shrink-0">
         <Button
           type="button"
           variant="outline"
           onClick={onClose}
           disabled={isSubmitting}
-          className="h-9 rounded-md text-xs font-semibold cursor-pointer"
+          className="h-11 rounded-lg text-xs font-semibold cursor-pointer"
         >
           Cancel
         </Button>
         <Button
           type="submit"
           disabled={isSubmitting || selectedDates.length === 0}
-          className="h-9 rounded-md text-xs font-semibold cursor-pointer gap-1.5"
+          className="h-11 rounded-lg text-xs font-bold cursor-pointer gap-1.5 shadow-sm"
         >
           {isSubmitting ? (
             <Loader2 className="size-3.5 animate-spin" />
@@ -443,7 +397,7 @@ function BulkAttendanceModalBody({
             Update {selectedDates.length} {selectedDates.length === 1 ? "Day" : "Days"}
           </span>
         </Button>
-      </DialogFooter>
+      </div>
     </form>
   );
 }
@@ -459,10 +413,14 @@ export function BulkAttendanceModal({
   onSuccess,
 }) {
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-2xl rounded-md p-4 sm:p-5">
+    <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent
+        side="right"
+        showCloseButton={false}
+        className="w-full h-[100dvh] max-w-none sm:max-w-lg p-0 gap-0 flex flex-col bg-white dark:bg-zinc-950 border-l border-border/50 shadow-2xl"
+      >
         {isOpen && (
-          <BulkAttendanceModalBody
+          <BulkAttendanceSheetBody
             key={`${employeeId}-${year}-${month}`}
             employee={employee}
             employeeId={employeeId}
@@ -473,8 +431,8 @@ export function BulkAttendanceModal({
             onSuccess={onSuccess}
           />
         )}
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }
 

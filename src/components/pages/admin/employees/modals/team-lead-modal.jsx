@@ -12,13 +12,10 @@ import {
   X,
 } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Sheet,
+  SheetContent,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Asset } from "@/components/common/Asset";
@@ -37,7 +34,7 @@ function hasTeamLeadAssigned(emp, tlId) {
   return false;
 }
 
-function TeamLeadModalBody({ employee, onClose }) {
+function TeamLeadSheetBody({ employee, onClose, onSaved }) {
   const notify = useNotification();
   const queryClient = useQueryClient();
 
@@ -49,7 +46,8 @@ function TeamLeadModalBody({ employee, onClose }) {
 
   const { data: allEmployees = [], isLoading: isLoadingEmployees } = useQuery({
     queryKey: ["employees-all-for-tl"],
-    staleTime: 30 * 1000,
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: async () => {
       const res = await EmployeeService.getEmployees({ limit: 500 });
       const payload = res?.data || res || {};
@@ -60,7 +58,7 @@ function TeamLeadModalBody({ employee, onClose }) {
   const [isTeamLead, setIsTeamLead] = useState(() =>
     Boolean(employee?.isTeamLead || employee?.role === "TEAM_LEAD")
   );
-  const [selectedIds, setSelectedIds] = useState(null); // null = derive from loaded employees
+  const [selectedIds, setSelectedIds] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
@@ -121,6 +119,8 @@ function TeamLeadModalBody({ employee, onClose }) {
         queryClient.invalidateQueries({ queryKey: ["employees"] }),
         queryClient.invalidateQueries({ queryKey: ["employees-all-for-tl"] }),
       ]);
+      await queryClient.refetchQueries({ queryKey: ["employees"] });
+      await onSaved?.();
       onClose();
     } catch (err) {
       notify.error(err?.response?.data?.message || "Failed to update Team Lead settings");
@@ -130,77 +130,75 @@ function TeamLeadModalBody({ employee, onClose }) {
   };
 
   return (
-    <form onSubmit={handleSave} className="flex flex-col max-h-[85vh]">
-      <DialogHeader className="pb-3 border-b border-border/60">
-        <div className="flex items-center gap-3 pr-6">
-          <div className="size-9 rounded-md bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
-            <ShieldCheck className="size-4.5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <DialogTitle className="text-sm sm:text-base font-bold leading-tight">
-              Team Lead &amp; Team Assignment
-            </DialogTitle>
-            <DialogDescription className="text-[11px] text-muted-foreground truncate mt-0.5">
-              Designate {tlName} as Team Lead and assign team members
-            </DialogDescription>
-          </div>
-        </div>
-      </DialogHeader>
+    <form onSubmit={handleSave} className="flex flex-col flex-1 min-h-0 w-full">
+      <SheetTitle className="sr-only">Team Lead &amp; Team Assignment</SheetTitle>
 
-      <div className="flex-1 overflow-y-auto py-3.5 space-y-4">
-        {/* Employee Card + TL Toggle */}
-        <div className="flex items-center justify-between gap-3 p-3 rounded-md border border-border/60 bg-muted/20">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Asset src={employee?.avatar} name={tlName} className="size-9 rounded-md shrink-0" />
-            <div className="min-w-0">
-              <p className="text-xs font-bold text-foreground truncate">{tlName}</p>
+      {/* Top Employee + TL Toggle Bar */}
+      <div className="px-2.5 sm:px-4 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] pb-2.5 border-b border-border/50 shrink-0">
+        <div className="flex items-center justify-between gap-2 p-2 rounded-sm border border-border/60 bg-muted/30">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <Asset src={employee?.avatar} name={tlName} className="size-10 rounded-sm shrink-0" />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs sm:text-sm font-bold text-foreground truncate">{tlName}</p>
               <p className="text-[11px] text-muted-foreground truncate">
                 {employee?.employeeId || "—"} · {employee?.designation || "Employee"}
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            role="switch"
-            aria-checked={isTeamLead}
-            onClick={() => setIsTeamLead((prev) => !prev)}
-            className="flex items-center gap-2 cursor-pointer shrink-0"
-          >
-            <span className="text-xs font-semibold text-foreground">
-              {isTeamLead ? "Team Lead" : "Make TL"}
-            </span>
-            <span
-              className={cn(
-                "relative inline-flex h-5.5 w-10 items-center rounded-full border-2 border-transparent transition-colors",
-                isTeamLead ? "bg-primary" : "bg-muted-foreground/30"
-              )}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isTeamLead}
+              onClick={() => setIsTeamLead((prev) => !prev)}
+              className="flex items-center gap-2 cursor-pointer"
             >
+              <span className="text-[11px] font-semibold text-foreground">
+                {isTeamLead ? "TL On" : "Make TL"}
+              </span>
               <span
                 className={cn(
-                  "pointer-events-none inline-block size-4 transform rounded-full bg-white shadow-xs transition-transform",
-                  isTeamLead ? "translate-x-4.5" : "translate-x-0.5"
+                  "relative inline-flex h-5.5 w-10 items-center rounded-full border-2 border-transparent transition-colors",
+                  isTeamLead ? "bg-primary" : "bg-muted-foreground/30"
                 )}
-              />
-            </span>
-          </button>
+              >
+                <span
+                  className={cn(
+                    "pointer-events-none inline-block size-4 transform rounded-full bg-white shadow-xs transition-transform",
+                    isTeamLead ? "translate-x-4.5" : "translate-x-0.5"
+                  )}
+                />
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="size-8 rounded-sm flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+              title="Close"
+            >
+              <X className="size-4" />
+            </button>
+          </div>
         </div>
+      </div>
 
-        {/* Team Member Assignment List */}
+      {/* Scrollable Body */}
+      <div className="flex-1 overflow-y-auto px-2.5 sm:px-4 py-2.5 space-y-2.5 min-w-0">
         {isTeamLead ? (
-          <div className="space-y-2.5">
+          <>
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <Users className="size-3.5 text-primary" />
-                <span className="text-xs font-bold text-foreground">
-                  Assign Team Members ({effectiveSelectedIds.length})
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Users className="size-3.5 text-primary shrink-0" />
+                <span className="text-xs font-bold text-foreground truncate">
+                  Team Members ({effectiveSelectedIds.length})
                 </span>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={handleSelectAllFiltered}
-                  className="px-2 py-0.5 rounded text-[11px] font-semibold bg-primary/10 text-primary hover:bg-primary/20 cursor-pointer"
+                  className="px-2.5 py-1 rounded-sm text-[11px] font-semibold bg-primary/10 text-primary hover:bg-primary/20 cursor-pointer transition-colors"
                 >
                   Select All
                 </button>
@@ -208,7 +206,7 @@ function TeamLeadModalBody({ employee, onClose }) {
                   <button
                     type="button"
                     onClick={handleClearAll}
-                    className="px-2 py-0.5 rounded text-[11px] font-semibold bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
+                    className="px-2.5 py-1 rounded-sm text-[11px] font-semibold bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
                   >
                     Clear
                   </button>
@@ -218,12 +216,12 @@ function TeamLeadModalBody({ employee, onClose }) {
 
             {/* Search */}
             <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground pointer-events-none" />
               <Input
                 placeholder="Search employees to assign..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-8 h-8.5 text-xs rounded-md"
+                className="pl-8.5 pr-8 h-9 text-xs rounded-sm bg-muted/30 border-border/60"
               />
               {searchQuery && (
                 <button
@@ -231,20 +229,20 @@ function TeamLeadModalBody({ employee, onClose }) {
                   onClick={() => setSearchQuery("")}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                 >
-                  <X className="size-3" />
+                  <X className="size-3.5" />
                 </button>
               )}
             </div>
 
             {/* Checklist */}
-            <div className="max-h-60 overflow-y-auto rounded-md border border-border/60 divide-y divide-border/40 bg-background">
+            <div className="rounded-sm border border-border/60 divide-y divide-border/40 bg-background overflow-hidden">
               {isLoadingEmployees ? (
-                <div className="p-6 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                <div className="p-8 flex items-center justify-center gap-2 text-xs text-muted-foreground">
                   <Loader2 className="size-4 animate-spin text-primary" />
                   <span>Loading employees...</span>
                 </div>
               ) : candidates.length === 0 ? (
-                <div className="p-6 text-center text-xs text-muted-foreground">
+                <div className="p-8 text-center text-xs text-muted-foreground">
                   No employees found.
                 </div>
               ) : (
@@ -261,17 +259,17 @@ function TeamLeadModalBody({ employee, onClose }) {
                       type="button"
                       onClick={() => toggleMember(member._id)}
                       className={cn(
-                        "w-full flex items-center justify-between gap-2.5 px-3 py-2 text-left transition-colors cursor-pointer",
-                        isChecked ? "bg-primary/5" : "hover:bg-muted/40"
+                        "w-full flex items-center justify-between gap-2.5 px-3 py-2.5 text-left transition-colors cursor-pointer",
+                        isChecked ? "bg-primary/5" : "hover:bg-muted/40 active:bg-muted/60"
                       )}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <Asset
                           src={member.avatar}
                           name={mName}
-                          className="size-7.5 rounded-md shrink-0"
+                          className="size-8 rounded-sm shrink-0"
                         />
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <p className="text-xs font-semibold text-foreground truncate">
                             {mName}
                           </p>
@@ -283,63 +281,83 @@ function TeamLeadModalBody({ employee, onClose }) {
 
                       <div
                         className={cn(
-                          "size-4.5 rounded border flex items-center justify-center shrink-0 transition-colors",
+                          "size-5 rounded-sm border flex items-center justify-center shrink-0 transition-colors",
                           isChecked
                             ? "bg-primary border-primary text-primary-foreground"
                             : "border-border/80 bg-background"
                         )}
                       >
-                        {isChecked && <Check className="size-3" />}
+                        {isChecked && <Check className="size-3.5" />}
                       </div>
                     </button>
                   );
                 })
               )}
             </div>
-          </div>
+          </>
         ) : (
-          <div className="p-3 rounded-md border border-amber-500/20 bg-amber-500/5 text-[11px] text-amber-700 dark:text-amber-300">
-            Enable <strong>Team Lead</strong> above to assign team members and grant access to
-            team leaves and team attendance logs.
+          <div className="p-4 rounded-sm border border-border/60 bg-muted/20 space-y-2.5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+              <ShieldCheck className="size-4 text-primary shrink-0" />
+              <span>Team Lead Permissions</span>
+            </div>
+            <p className="text-[11.5px] text-muted-foreground leading-relaxed">
+              Toggle <strong>Make TL</strong> above to assign team members and grant access to:
+            </p>
+            <ul className="text-[11px] text-muted-foreground space-y-1 pl-1">
+              <li>• Approve &amp; reject team leave requests</li>
+              <li>• View team attendance logs &amp; profiles</li>
+              <li>• Salary &amp; payroll remain hidden (Admin only)</li>
+            </ul>
           </div>
         )}
       </div>
 
-      <DialogFooter className="pt-3 border-t border-border/60 grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+      {/* Sticky Footer */}
+      <div className="px-2.5 sm:px-4 py-2.5 pb-[calc(env(safe-area-inset-bottom,0px)+0.65rem)] border-t border-border/60 bg-background/95 backdrop-blur-xs grid grid-cols-2 gap-2.5 shrink-0">
         <Button
           type="button"
           variant="outline"
           onClick={onClose}
           disabled={isSaving}
-          className="h-9 rounded-md text-xs font-semibold cursor-pointer"
+          className="h-11 rounded-sm text-xs font-semibold cursor-pointer"
         >
           Cancel
         </Button>
         <Button
           type="submit"
           disabled={isSaving}
-          className="h-9 rounded-md text-xs font-semibold cursor-pointer gap-1.5"
+          className="h-11 rounded-sm text-xs font-bold cursor-pointer gap-1.5 shadow-sm"
         >
           {isSaving ? (
             <Loader2 className="size-3.5 animate-spin" />
           ) : (
             <ShieldCheck className="size-3.5" />
           )}
-          <span>Save Team Lead</span>
+          <span>Save Changes</span>
         </Button>
-      </DialogFooter>
+      </div>
     </form>
   );
 }
 
-export default function TeamLeadModal({ isOpen, onClose, employee }) {
+export default function TeamLeadModal({ isOpen, onClose, employee, onSaved }) {
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg rounded-md p-4 sm:p-5">
+    <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent
+        side="right"
+        showCloseButton={false}
+        className="w-full h-[100dvh] max-w-none sm:max-w-lg p-0 gap-0 flex flex-col bg-white dark:bg-zinc-950 border-l border-border/50 shadow-2xl"
+      >
         {isOpen && employee && (
-          <TeamLeadModalBody key={employee._id} employee={employee} onClose={onClose} />
+          <TeamLeadSheetBody
+            key={employee._id}
+            employee={employee}
+            onClose={onClose}
+            onSaved={onSaved}
+          />
         )}
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

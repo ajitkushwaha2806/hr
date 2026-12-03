@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import {
   Plus,
@@ -46,6 +47,7 @@ function StatCard({ label, value, icon: Icon, colorClass, isLoading }) {
 }
 
 export default function DepartmentsManagement() {
+  const queryClient = useQueryClient();
   const {
     departments,
     isLoading,
@@ -80,6 +82,11 @@ export default function DepartmentsManagement() {
     } else {
       await addDepartment(payload);
     }
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["employees"] }),
+      queryClient.invalidateQueries({ queryKey: ["employees-all-for-dept"] }),
+      queryClient.invalidateQueries({ queryKey: ["departments"] }),
+    ]);
     setIsModalOpen(false);
   };
 

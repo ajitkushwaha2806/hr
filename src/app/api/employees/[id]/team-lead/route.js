@@ -36,7 +36,7 @@ export const PATCH = withErrorHandler(async (req, { params }) => {
 
   await dbConnect();
 
-  const tlEmployee = await Employee.findById(id);
+  const tlEmployee = await Employee.findById(id).lean();
   if (!tlEmployee) {
     throw new NotFoundError("Employee not found");
   }
@@ -44,14 +44,20 @@ export const PATCH = withErrorHandler(async (req, { params }) => {
   const tlObjId = tlEmployee._id;
   const effectiveOrgId = tlEmployee.organizationId || orgId;
 
-  // Update TL status & role on Employee
-  tlEmployee.isTeamLead = isTeamLead;
-  if (isTeamLead && tlEmployee.role !== "org:admin") {
-    tlEmployee.role = "TEAM_LEAD";
-  } else if (!isTeamLead && tlEmployee.role === "TEAM_LEAD") {
-    tlEmployee.role = "org:member";
+  // Determine next role without failing legacy document validation
+  let nextRole = tlEmployee.role || "org:member";
+  if (isTeamLead && nextRole !== "org:admin") {
+    nextRole = "TEAM_LEAD";
+  } else if (!isTeamLead && nextRole === "TEAM_LEAD") {
+    nextRole = "org:member";
   }
-  await tlEmployee.save();
+
+  await Employee.findByIdAndUpdate(tlObjId, {
+    $set: {
+      isTeamLead,
+      role: nextRole,
+    },
+  });
 
   // Sync User role if linked (preserve admin roles)
   const adminRoles = new Set(["SUPER_ADMIN", "HR_ADMIN", "HR_MANAGER", "ADMIN", "org:admin"]);
@@ -62,10 +68,12 @@ export const PATCH = withErrorHandler(async (req, { params }) => {
       ...(tlEmployee.email ? [{ email: tlEmployee.email.toLowerCase().trim() }] : []),
     ],
   };
-  const linkedUser = await User.findOne(userQuery);
+  const linkedUser = await User.findOne(userQuery).select("_id role").lean();
   if (linkedUser && !adminRoles.has(linkedUser.role)) {
-    linkedUser.role = isTeamLead ? "TEAM_LEAD" : "EMPLOYEE";
-    await linkedUser.save();
+    await User.updateOne(
+      { _id: linkedUser._id },
+      { $set: { role: isTeamLead ? "TEAM_LEAD" : "EMPLOYEE" } }
+    );
   }
 
   const orgScope = effectiveOrgId
@@ -79,7 +87,7 @@ export const PATCH = withErrorHandler(async (req, { params }) => {
       }
     : {};
 
-  // Update assigned members' teamLeads arrays
+  // Update assigned members' teamLeads arrays + clear legacy teamLead when unassigned
   if (isTeamLead) {
     const validMemberIds = rawMemberIds
       .filter((mId) => mongoose.isValidObjectId(mId) && String(mId) !== String(tlObjId))
@@ -96,10 +104,17 @@ export const PATCH = withErrorHandler(async (req, { params }) => {
         { _id: { $nin: [...validMemberIds, tlObjId] }, ...orgScope },
         { $pull: { teamLeads: tlObjId } }
       ),
+      Employee.updateMany(
+        { _id: { $nin: [...validMemberIds, tlObjId] }, teamLead: tlObjId, ...orgScope },
+        { $set: { teamLead: null } }
+      ),
     ]);
   } else {
-    // If TL role was revoked, remove this employee from all members' teamLeads
-    await Employee.updateMany(orgScope, { $pull: { teamLeads: tlObjId } });
+    // If TL role was revoked, remove this employee from all members' teamLeads & teamLead
+    await Promise.all([
+      Employee.updateMany(orgScope, { $pull: { teamLeads: tlObjId } }),
+      Employee.updateMany({ teamLead: tlObjId, ...orgScope }, { $set: { teamLead: null } }),
+    ]);
   }
 
   return successResponse(

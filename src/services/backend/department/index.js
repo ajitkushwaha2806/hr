@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import dbConnect from "@/lib/db";
 import Employee from "@/models/Employee";
 import Department from "@/models/Department";
@@ -60,7 +61,7 @@ export class DepartmentBackendService {
     }));
   }
 
-  static async createDepartment(organizationId, { name, designations = [] }) {
+  static async createDepartment(organizationId, { name, designations = [], assignedEmployeeIds = [] }) {
     await dbConnect();
     const cleanOrgId = organizationId || "default_org";
 
@@ -88,10 +89,22 @@ export class DepartmentBackendService {
       designations: cleanDesignations,
     });
 
+    if (Array.isArray(assignedEmployeeIds) && assignedEmployeeIds.length > 0) {
+      const validIds = assignedEmployeeIds
+        .filter((id) => mongoose.isValidObjectId(id))
+        .map((id) => new mongoose.Types.ObjectId(id));
+      if (validIds.length > 0) {
+        await Employee.updateMany(
+          { _id: { $in: validIds }, organizationId: cleanOrgId },
+          { $set: { department: cleanName } }
+        );
+      }
+    }
+
     return department;
   }
 
-  static async updateDepartment(organizationId, departmentId, { name, designations }) {
+  static async updateDepartment(organizationId, departmentId, { name, designations, assignedEmployeeIds }) {
     await dbConnect();
     const cleanOrgId = organizationId || "default_org";
 
@@ -103,6 +116,8 @@ export class DepartmentBackendService {
     if (!department) {
       throw new NotFoundError("Department not found");
     }
+
+    const oldName = department.name;
 
     if (name && name.trim()) {
       const cleanName = name.trim();
@@ -124,6 +139,39 @@ export class DepartmentBackendService {
     }
 
     await department.save();
+
+    // Sync assigned employees if provided
+    if (Array.isArray(assignedEmployeeIds)) {
+      const validIds = assignedEmployeeIds
+        .filter((id) => mongoose.isValidObjectId(id))
+        .map((id) => new mongoose.Types.ObjectId(id));
+
+      const oldNameRegex = new RegExp(`^${oldName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
+
+      await Promise.all([
+        validIds.length > 0
+          ? Employee.updateMany(
+              { _id: { $in: validIds }, organizationId: cleanOrgId },
+              { $set: { department: department.name } }
+            )
+          : Promise.resolve(),
+        Employee.updateMany(
+          {
+            _id: { $nin: validIds },
+            organizationId: cleanOrgId,
+            department: { $regex: oldNameRegex },
+          },
+          { $set: { department: "General" } }
+        ),
+      ]);
+    } else if (oldName !== department.name) {
+      const oldNameRegex = new RegExp(`^${oldName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
+      await Employee.updateMany(
+        { organizationId: cleanOrgId, department: { $regex: oldNameRegex } },
+        { $set: { department: department.name } }
+      );
+    }
+
     return department;
   }
 

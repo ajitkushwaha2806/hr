@@ -117,8 +117,9 @@ export class EmployeeService {
         Employee.countDocuments({ ...baseCountFilter, status: "On Leave" }),
         Employee.countDocuments({ ...baseCountFilter, status: "Probation" }),
         Employee.countDocuments({
-          ...baseCountFilter,
-          $or: [{ isTeamLead: true }, { role: "TEAM_LEAD" }],
+          ...(Object.keys(baseCountFilter).length > 0
+            ? { $and: [baseCountFilter, { $or: [{ isTeamLead: true }, { role: "TEAM_LEAD" }] }] }
+            : { $or: [{ isTeamLead: true }, { role: "TEAM_LEAD" }] }),
         }),
       ]);
 
