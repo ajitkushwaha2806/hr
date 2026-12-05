@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users, Building2, Clock, CalendarDays, Calendar, ShieldCheck, User, Sparkles, Settings, Wallet, Banknote, Mail, FileEdit } from "lucide-react";
+import { LayoutDashboard, Users, Building2, Clock, CalendarDays, Calendar, ShieldCheck, User, Sparkles, Settings, Wallet, Banknote, Mail, FileEdit, CreditCard } from "lucide-react";
 
 export const EMPLOYEE_SIDEBAR_CONFIG = {
   portal: "employee",
@@ -127,6 +127,11 @@ export const ADMIN_SIDEBAR_CONFIG = {
         title: "Payroll",
         url: "/admin/payroll",
         icon: <Wallet />,
+      },
+      {
+        title: "Subscription",
+        url: "/admin/subscription",
+        icon: <CreditCard />,
       },
       {
         title: "Settings",

@@ -85,6 +85,14 @@ export async function POST(req) {
         email: cleanEmail,
         phone: cleanPhone,
         isActive: true,
+        subscription: {
+          planId: "pending_trial",
+          planName: "3-Day Trial (Payment Pending)",
+          status: "PENDING_TRIAL",
+          billingCycle: "monthly",
+          maxEmployees: 10,
+          trialUsed: false,
+        },
       });
 
       await OfficeLocation.create({

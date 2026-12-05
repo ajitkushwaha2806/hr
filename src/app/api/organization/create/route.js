@@ -93,6 +93,14 @@ export const POST = withErrorHandler(async (req) => {
     address,
     website: String(body?.website || "").trim(),
     isActive: true,
+    subscription: {
+      planId: "pending_trial",
+      planName: "3-Day Trial (Payment Pending)",
+      status: "PENDING_TRIAL",
+      billingCycle: "monthly",
+      maxEmployees: 10,
+      trialUsed: false,
+    },
   });
 
   await OfficeLocation.create({

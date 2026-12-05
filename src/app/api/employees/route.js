@@ -58,7 +58,37 @@ export const POST = withErrorHandler(async (req) => {
     throw new BadRequestError(message);
   }
 
-  const effectiveOrgId = data.organizationId || orgId;
+  const effectiveOrgId = data.organizationId || orgId || "default_org";
+
+  // Enforce organization subscription employee limit
+  const { default: Organization } = await import("@/models/Organization");
+  const { default: Employee } = await import("@/models/Employee");
+  const orgDoc = await Organization.findOne({ orgId: effectiveOrgId }).select("subscription").lean();
+  if (orgDoc?.subscription) {
+    const sub = orgDoc.subscription;
+    if (sub.status === "EXPIRED" || sub.status === "CANCELLED") {
+      throw new BadRequestError(
+        "Your subscription has expired. Please renew your plan in Subscription to add employees."
+      );
+    }
+    const maxEmployees = Number(sub.maxEmployees) || 0;
+    if (maxEmployees > 0) {
+      const currentCount = await Employee.countDocuments({
+        $or: [
+          { organizationId: effectiveOrgId },
+          { organizationId: "default_org" },
+          { organizationId: { $exists: false } },
+          { organizationId: null },
+        ],
+      });
+      if (currentCount >= maxEmployees) {
+        throw new BadRequestError(
+          `Employee limit reached (${currentCount}/${maxEmployees}) on your ${sub.planName || "current"} plan. Please upgrade in Subscription.`
+        );
+      }
+    }
+  }
+
   const newEmployee = await EmployeeService.createEmployee({
     ...data,
     organizationId: effectiveOrgId,

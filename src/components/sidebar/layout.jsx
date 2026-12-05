@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
+import axios from "axios";
+import { useQuery } from "@tanstack/react-query";
+import { Sparkles } from "lucide-react";
 import { AppSidebar } from "./index";
 import { MobileNav } from "./mobile-nav";
 import Loader from "@/components/global/loader";
@@ -28,6 +32,25 @@ export function SidebarLayout({ children }) {
   const { isLoaded: isAuthLoaded, isSignedIn } = useAuthUser();
   const { isOnboarded, isLoading, error, isAdmin, needsOrganization } = useOnboarding();
 
+  const { data: subData } = useQuery({
+    queryKey: ["admin-subscription"],
+    enabled: Boolean(isAuthLoaded && isSignedIn && !isLoading && !error && isAdmin),
+    staleTime: 60 * 1000,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const res = await axios.get("/api/admin/subscription");
+      return res?.data?.data || {};
+    },
+  });
+
+  const subscription = subData?.subscription;
+  const subStatus = subscription?.status;
+  const isPaywallRequired =
+    isAdmin &&
+    (subStatus === "PENDING_TRIAL" ||
+      subStatus === "EXPIRED" ||
+      subStatus === "CANCELLED");
+
   const isAuthRoute =
     pathname?.startsWith("/sign-in") ||
     pathname?.startsWith("/sign-up") ||
@@ -49,6 +72,8 @@ export function SidebarLayout({ children }) {
     if (isAdmin) {
       if (!pathname?.startsWith("/admin") && pathname !== "/build-organization") {
         router.replace("/admin/dashboard");
+      } else if (isPaywallRequired && pathname !== "/admin/subscription") {
+        router.replace("/admin/subscription");
       }
     } else if (needsOrganization) {
       if (pathname !== "/build-organization") {
@@ -73,7 +98,7 @@ export function SidebarLayout({ children }) {
         }
       }
     }
-  }, [isAuthLoaded, isSignedIn, isLoading, error, isAuthRoute, isAdmin, needsOrganization, isOnboarded, pathname, router]);
+  }, [isAuthLoaded, isSignedIn, isLoading, error, isAuthRoute, isAdmin, isPaywallRequired, needsOrganization, isOnboarded, pathname, router]);
 
   if (!isAuthRoute) {
     if (isAuthLoaded && !isSignedIn) {
@@ -86,6 +111,10 @@ export function SidebarLayout({ children }) {
 
     if (!isLoading && !error && isAuthLoaded && isSignedIn) {
       if (isAdmin && !pathname?.startsWith("/admin") && pathname !== "/build-organization") {
+        return <Loader fullscreen />;
+      }
+
+      if (isAdmin && isPaywallRequired && pathname !== "/admin/subscription") {
         return <Loader fullscreen />;
       }
 
@@ -140,6 +169,28 @@ export function SidebarLayout({ children }) {
             <OrganizationHeader />
           </div>
         </header>
+
+        {isAdmin &&
+          subStatus === "TRIALING" &&
+          pathname !== "/admin/subscription" && (
+            <div className="bg-primary/[0.06] border-b border-primary/15 px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-1.5 min-w-0 text-foreground/90">
+                <Sparkles className="size-3.5 text-primary shrink-0" />
+                <span className="truncate font-medium">
+                  3-Day Trial Active
+                  {subscription?.currentPeriodEnd
+                    ? ` · Ends ${new Date(subscription.currentPeriodEnd).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}`
+                    : ""}
+                </span>
+              </div>
+              <Link
+                href="/admin/subscription"
+                className="text-[11px] font-bold text-primary hover:underline shrink-0"
+              >
+                Upgrade (₹499/mo) →
+              </Link>
+            </div>
+          )}
 
         <div className="flex-1 min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] sm:pb-0">
           {children}
