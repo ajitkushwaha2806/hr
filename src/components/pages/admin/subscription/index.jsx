@@ -77,6 +77,32 @@ export default function SubscriptionManagement() {
   const subscription = data?.subscription || {};
   const org = data?.organization || {};
 
+  const logMetaAppEvent = (eventName, valueInInr = 0) => {
+    try {
+      if (typeof window === "undefined") return;
+      const numericValue = Number(valueInInr) || 0;
+      const bridge = window.AndroidMetaEvents;
+      if (bridge && typeof bridge.logEvent === "function") {
+        bridge.logEvent(eventName, numericValue, "INR");
+      }
+      if (typeof window.fbq === "function") {
+        const fbqName =
+          eventName === "fb_mobile_purchase"
+            ? "Purchase"
+            : eventName === "fb_mobile_initiated_checkout"
+              ? "InitiateCheckout"
+              : eventName;
+        window.fbq(
+          "track",
+          fbqName,
+          numericValue > 0 ? { value: numericValue, currency: "INR" } : {}
+        );
+      }
+    } catch {
+      // Ignore analytics errors
+    }
+  };
+
   const handleCheckout = async (planId) => {
     try {
       setProcessingPlanId(planId);
@@ -96,6 +122,7 @@ export default function SubscriptionManagement() {
 
       const initData = initRes?.data?.data || {};
       const { mode, subscriptionId, orderId, amount, keyId, razorpayPlanId, planName } = initData;
+      const amountInInr = Number(amount) > 0 ? Number(amount) / 100 : 0;
 
       const logoUrl =
         typeof window !== "undefined" && window.location.origin.startsWith("https://")
@@ -146,6 +173,8 @@ export default function SubscriptionManagement() {
               razorpayPlanId: razorpayPlanId || "",
             });
             notify.success(verifyRes?.data?.message || "Subscription activated!");
+            logMetaAppEvent("fb_mobile_purchase", amountInInr);
+            logMetaAppEvent(planId === "trial_9" ? "StartTrial" : "Subscribe", amountInInr);
             await queryClient.invalidateQueries({ queryKey: ["admin-subscription"] });
             await refetch();
           } catch (verifyErr) {
@@ -168,6 +197,7 @@ export default function SubscriptionManagement() {
         notify.error(resp?.error?.description || "Payment failed. Please try again.");
         setProcessingPlanId(null);
       });
+      logMetaAppEvent("fb_mobile_initiated_checkout", amountInInr);
       rzp.open();
     } catch (err) {
       notify.error(err?.response?.data?.message || "Could not start payment.");
