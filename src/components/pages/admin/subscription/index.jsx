@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import axios from "axios";
@@ -75,6 +75,16 @@ export default function SubscriptionManagement() {
   const [showMorePlans, setShowMorePlans] = useState(false);
   const [selectedCheckoutPlan, setSelectedCheckoutPlan] = useState("trial");
   const [planMenuOpen, setPlanMenuOpen] = useState(false);
+  const [isWideScreen, setIsWideScreen] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mq = window.matchMedia("(min-width: 768px)");
+    const update = () => setIsWideScreen(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
 
   const { data, isFetching, refetch } = useQuery({
     queryKey: ["admin-subscription"],
@@ -237,7 +247,9 @@ export default function SubscriptionManagement() {
     subscription.status === "EXPIRED" ||
     subscription.status === "CANCELLED" ||
     subscription.hasActiveAccess === false;
-  const shouldShowPlanGrid = !isTrialPending || showMorePlans;
+  const isMobileTrialView =
+    isPaywallMode && isTrialPending && !showMorePlans && !isWideScreen;
+  const shouldShowPlanGrid = !isMobileTrialView;
 
   const handleLogout = async () => {
     await signOut();
@@ -409,7 +421,7 @@ export default function SubscriptionManagement() {
   const innerContent = (
     <>
         {/* ── Header + Billing Toggle ──────────────────────────────────────── */}
-        {(!isPaywallMode || !isTrialPending || showMorePlans) && (
+        {(!isPaywallMode || !isMobileTrialView) && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-border/40">
           <div className="flex items-center justify-between gap-3 min-w-0">
             <div className="flex items-center gap-3 min-w-0">
@@ -485,7 +497,7 @@ export default function SubscriptionManagement() {
 
         {/* ── Trial / Expiry Action Banner ─────────────────────────────────── */}
         {subscription.status === "PENDING_TRIAL" && !subscription.trialUsed && (
-          isPaywallMode && !showMorePlans ? (() => {
+          isMobileTrialView ? (() => {
             const activePlanObj = SUBSCRIPTION_PLANS.find((p) => p.id === selectedCheckoutPlan);
             const isTrialSelected = !activePlanObj || selectedCheckoutPlan === "trial";
             const ActiveIcon = isTrialSelected
@@ -518,20 +530,20 @@ export default function SubscriptionManagement() {
               "/assets/images/pricing-trial-banner.jpg";
 
             return (
-              <div className="rounded-sm border border-border/70 bg-white dark:bg-zinc-900 shadow-sm overflow-hidden md:grid md:grid-cols-[minmax(320px,420px)_1fr]">
-                <div className="w-full border-b md:border-b-0 md:border-r border-border/50 bg-[#de684b] flex items-center justify-center">
+              <div className="rounded-sm border border-border/70 bg-white dark:bg-zinc-900 shadow-sm md:shadow-md overflow-hidden md:max-w-2xl md:mx-auto">
+                <div className="md:hidden w-full border-b border-border/50 bg-[#de684b] flex">
                   <Image
                     src={bannerImageSrc}
                     alt={`HrBook.in — ${isTrialSelected ? "Start trial at just ₹9" : `${activePlanObj.title} Plan`}`}
                     width={1024}
                     height={1024}
-                    className="w-full h-auto max-h-[320px] md:max-h-none md:aspect-square object-contain object-center"
+                    className="w-full h-auto max-h-[320px] object-cover object-center"
                     priority
                     unoptimized
                   />
                 </div>
 
-                <div className="p-4 sm:p-6 space-y-4 flex flex-col justify-between bg-gradient-to-b from-primary/[0.03] via-white to-white dark:from-primary/[0.06] dark:via-zinc-900 dark:to-zinc-900">
+                <div className="p-4 sm:p-6 lg:p-7 space-y-4 flex flex-col justify-between bg-gradient-to-b from-primary/[0.03] via-white to-white dark:from-primary/[0.06] dark:via-zinc-900 dark:to-zinc-900">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="inline-flex items-center gap-1 rounded-sm bg-primary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
@@ -636,7 +648,7 @@ export default function SubscriptionManagement() {
 
                   <div className="hidden md:block pt-3 border-t border-border/40 space-y-2">
                     {renderPlanActionRow()}
-                    <p className="flex items-center justify-end gap-1 text-[10.5px] text-muted-foreground">
+                    <p className="flex items-center justify-center gap-1 text-[10.5px] text-muted-foreground">
                       <ShieldCheck className="size-3.5 text-emerald-600 shrink-0" />
                       <span>Secured by Razorpay · UPI, Cards &amp; Netbanking</span>
                     </p>
@@ -914,10 +926,10 @@ export default function SubscriptionManagement() {
 
   if (isPaywallMode) {
     return (
-      <div className="h-[100dvh] w-full bg-white dark:bg-zinc-950 flex flex-col overflow-hidden">
+      <div className="h-[100dvh] w-full bg-white md:bg-slate-50/90 dark:bg-zinc-950 flex flex-col overflow-hidden">
         <header className="sticky top-0 z-30 pt-safe min-h-14 w-full border-b border-border/50 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md px-4 sm:px-8 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5 py-2 min-w-0">
-            {showMorePlans && isTrialPending && (
+            {showMorePlans && isTrialPending && !isWideScreen && (
               <Button
                 type="button"
                 variant="outline"
@@ -975,13 +987,26 @@ export default function SubscriptionManagement() {
           </div>
         </header>
 
-        <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain w-full md:flex md:items-center">
-          <div className="w-full max-w-5xl mx-auto px-4 py-4 sm:py-6 md:py-8 space-y-5">
-            {innerContent}
+        <main
+          className={cn(
+            "flex-1 min-h-0 overflow-y-auto overscroll-contain w-full",
+            isMobileTrialView && "md:flex md:items-center"
+          )}
+        >
+          <div className="w-full max-w-5xl mx-auto px-4 py-4 sm:py-6 md:py-8">
+            <div
+              className={cn(
+                "space-y-5 min-w-0",
+                !isMobileTrialView &&
+                  "md:bg-white md:dark:bg-zinc-900 md:p-6 md:rounded-sm md:border md:border-border/60 md:shadow-xs"
+              )}
+            >
+              {innerContent}
+            </div>
           </div>
         </main>
 
-        {isTrialPending && !showMorePlans && (
+        {isMobileTrialView && (
           <div className="md:hidden shrink-0 z-20 border-t border-border/50 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.85rem)]">
             <div className="w-full max-w-4xl mx-auto">
               {renderPlanActionRow()}
