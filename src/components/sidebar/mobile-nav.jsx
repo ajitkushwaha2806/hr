@@ -66,7 +66,7 @@ export function MobileNav() {
             ]
           : []),
         {
-          item: items.find((i) => i.title.includes("Leave")) || { title: "Leaves", url: "/employee/leaves" },
+          item: items.find((i) => i.url === "/employee/leaves") || { title: "My Leaves", url: "/employee/leaves" },
           label: "Leaves",
         },
         {
