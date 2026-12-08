@@ -8,6 +8,7 @@ import useNotification from "@/store/hooks/useNotification";
 import { STEPS, DRAFT_STORAGE_KEY_PREFIX } from "./constants";
 import { NOTIFICATION_MESSAGES } from "@/constants/notification";
 import { useAuthUser } from "@/provider/auth";
+import posthog from "posthog-js";
 import { getInitialFormData, buildOnboardingPayload, validateStep } from "./helpers";
 import { OnboardingHeader, FormFooter, Step1Personal, Step2Role, Step3Addresses, Step4Documents, Step5Nda } from "./fragments";
 
@@ -268,6 +269,7 @@ export default function EmployeeOnboarding() {
       const payload = buildOnboardingPayload(formData);
       isSubmittedRef.current = true;
       await submitOnboarding(payload);
+      posthog.capture("employee_onboarding_completed");
 
       if (typeof window !== "undefined") {
         try {

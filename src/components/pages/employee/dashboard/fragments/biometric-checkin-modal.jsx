@@ -2,6 +2,7 @@
 import axios from "axios";
 import { createPortal } from "react-dom";
 import { AttendanceService } from "@/services/frontend/attendance";
+import posthog from "posthog-js";
 import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react";
 import { X, Camera, CheckCircle2, AlertTriangle, RefreshCw, ShieldAlert, VideoOff, Eye } from "lucide-react";
 
@@ -427,6 +428,11 @@ export default function BiometricCheckInModal({
       message: res.message || (mode === "check-in" ? "Check-In Approved!" : "Check-Out Approved!"),
       distanceMeters: res.data?.distanceMeters ?? distanceFromOffice,
       confidence: res.data?.faceMatchConfidence ?? 98.4,
+    });
+
+    posthog.capture("attendance_punch_completed", {
+      punch_type: mode,
+      biometric_verified: true,
     });
 
     stopCamera();

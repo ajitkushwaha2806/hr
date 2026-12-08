@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import useNotification from "@/store/hooks/useNotification";
 import { AdvanceFrontendService } from "@/services/frontend/advance";
+import posthog from "posthog-js";
 import RequestAdvanceModal from "./fragments/request-advance-modal";
 
 const STATUS_BADGE = {
@@ -60,7 +61,11 @@ export function EmployeeAdvancesView() {
 
   const applyMutation = useMutation({
     mutationFn: (payload) => AdvanceFrontendService.requestAdvance(payload),
-    onSuccess: () => {
+    onSuccess: (_, payload) => {
+      posthog.capture("salary_advance_requested", {
+        urgency: payload.urgency,
+        repayment_months: payload.repaymentMonths,
+      });
       queryClient.invalidateQueries({ queryKey: ["employee-advances"] });
       notify.success("Salary advance request submitted for admin approval");
       setIsModalOpen(false);

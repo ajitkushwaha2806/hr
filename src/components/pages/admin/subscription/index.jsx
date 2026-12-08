@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import axios from "axios";
+import posthog from "posthog-js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CreditCard,
@@ -173,6 +174,11 @@ export default function SubscriptionManagement() {
               razorpayPlanId: razorpayPlanId || "",
             });
             notify.success(verifyRes?.data?.message || "Subscription activated!");
+            posthog.capture("subscription_payment_completed", {
+              plan_id: planId,
+              billing_cycle: billingCycle,
+              amount_inr: amountInInr,
+            });
             logMetaAppEvent("fb_mobile_purchase", amountInInr);
             logMetaAppEvent(planId === "trial_9" ? "StartTrial" : "Subscribe", amountInInr);
             await queryClient.invalidateQueries({ queryKey: ["admin-subscription"] });
@@ -196,6 +202,11 @@ export default function SubscriptionManagement() {
       rzp.on("payment.failed", (resp) => {
         notify.error(resp?.error?.description || "Payment failed. Please try again.");
         setProcessingPlanId(null);
+      });
+      posthog.capture("subscription_checkout_started", {
+        plan_id: planId,
+        billing_cycle: billingCycle,
+        amount_inr: amountInInr,
       });
       logMetaAppEvent("fb_mobile_initiated_checkout", amountInInr);
       rzp.open();
