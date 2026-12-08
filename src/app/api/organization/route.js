@@ -17,8 +17,49 @@ export const GET = withErrorHandler(async () => {
     await syncUserMemberships(dbUser);
   }
 
+  const isThunderAdmin = dbUser?.role === "thunder-admin";
   const memberships = Array.isArray(dbUser?.memberships) ? dbUser.memberships : [];
   const activeOrgId = dbUser?.organizationId || null;
+
+  if (isThunderAdmin) {
+    const allOrgs = await Organization.find({ isActive: { $ne: false } })
+      .sort({ createdAt: 1 })
+      .lean();
+
+    const organizations = allOrgs.map((o) => ({
+      ...o,
+      role: "thunder-admin",
+    }));
+
+    const activeOrg =
+      organizations.find((o) => o.orgId === activeOrgId) || organizations[0] || null;
+
+    if (!activeOrg) {
+      return successResponse(
+        {
+          orgId: null,
+          name: null,
+          organizations: [],
+          membership: null,
+        },
+        "No organization found"
+      );
+    }
+
+    return successResponse(
+      {
+        ...activeOrg,
+        companyName: activeOrg.name,
+        companyLogo: activeOrg.logo,
+        membership: {
+          organizationId: activeOrg.orgId,
+          role: "thunder-admin",
+        },
+        organizations,
+      },
+      "Organization fetched successfully"
+    );
+  }
 
   if (!activeOrgId || memberships.length === 0) {
     return successResponse(

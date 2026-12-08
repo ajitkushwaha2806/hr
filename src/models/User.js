@@ -61,6 +61,7 @@ const userSchema = new Schema(
     role: {
       type: String,
       enum: [
+        "thunder-admin",
         "SUPER_ADMIN",
         "HR_ADMIN",
         "HR_MANAGER",

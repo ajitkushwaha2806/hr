@@ -79,7 +79,10 @@ export class OnboardingService {
     const activeMembership = (user.memberships || []).find(
       (m) => m.organizationId === user.organizationId
     );
-    const effectiveRole = activeMembership?.role || user.role || orgRole || "org:member";
+    const effectiveRole =
+      user.role === "thunder-admin"
+        ? "thunder-admin"
+        : activeMembership?.role || user.role || orgRole || "org:member";
     const hasOrganization = Boolean(user.organizationId);
 
     const isFinalAdmin =

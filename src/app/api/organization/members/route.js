@@ -22,6 +22,7 @@ export const GET = withErrorHandler(async () => {
 
   const users = await User.find({
     $or: [{ organizationId: orgId }, { "memberships.organizationId": orgId }],
+    role: { $nin: ["thunder-admin", "SUPER_ADMIN"] },
   })
     .select("name email phone avatar role organizationId memberships status isOnboarded createdAt")
     .sort({ createdAt: -1 })
@@ -74,6 +75,9 @@ export const PATCH = withErrorHandler(async (req) => {
   const targetUser = await User.findById(memberId);
   if (!targetUser) {
     throw new NotFoundError("Member not found");
+  }
+  if (targetUser.role === "thunder-admin" || targetUser.role === "SUPER_ADMIN") {
+    throw new ForbiddenError("Cannot modify platform administrator");
   }
 
   const memberships = Array.isArray(targetUser.memberships) ? targetUser.memberships : [];

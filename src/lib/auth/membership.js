@@ -1,5 +1,6 @@
 import dbConnect from "@/lib/db";
 import Employee from "@/models/Employee";
+import Organization from "@/models/Organization";
 import OrganizationInvite from "@/models/OrganizationInvite";
 import { BadRequestError, NotFoundError } from "@/lib/api/response-handler";
 
@@ -14,6 +15,28 @@ export function normalizeOrgRole(role) {
 export async function syncUserMemberships(user) {
   if (!user) return null;
   await dbConnect();
+
+  if (user.role === "thunder-admin") {
+    let thunderDirty = false;
+    if (!user.organizationId) {
+      const firstOrg = await Organization.findOne({ isActive: { $ne: false } })
+        .sort({ createdAt: 1 })
+        .select("orgId")
+        .lean();
+      if (firstOrg?.orgId) {
+        user.organizationId = firstOrg.orgId;
+        thunderDirty = true;
+      }
+    }
+    if (!user.isOnboarded) {
+      user.isOnboarded = true;
+      thunderDirty = true;
+    }
+    if (thunderDirty && typeof user.save === "function") {
+      await user.save();
+    }
+    return user;
+  }
 
   let dirty = false;
   const memberships = Array.isArray(user.memberships)

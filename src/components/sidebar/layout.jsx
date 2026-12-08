@@ -29,7 +29,7 @@ const HIDE_SIDEBAR_ROUTES = [
 export function SidebarLayout({ children }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { isLoaded: isAuthLoaded, isSignedIn } = useAuthUser();
+  const { isLoaded: isAuthLoaded, isSignedIn, user: authUser } = useAuthUser();
   const { isOnboarded, isLoading, error, isAdmin, needsOrganization } = useOnboarding();
 
   const { data: subData } = useQuery({
@@ -45,8 +45,10 @@ export function SidebarLayout({ children }) {
 
   const subscription = subData?.subscription;
   const subStatus = subscription?.status;
+  const isThunderAdmin = authUser?.role === "thunder-admin";
   const isPaywallRequired =
     isAdmin &&
+    !isThunderAdmin &&
     (subStatus === "PENDING_TRIAL" ||
       subStatus === "EXPIRED" ||
       subStatus === "CANCELLED" ||

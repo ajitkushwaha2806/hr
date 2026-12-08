@@ -32,21 +32,27 @@ export const POST = withErrorHandler(async (req) => {
 
   await syncUserMemberships(dbUser);
 
+  const isThunderAdmin = dbUser.role === "thunder-admin";
   const targetMembership = (dbUser.memberships || []).find(
     (m) => m.organizationId === orgId
   );
 
-  if (!targetMembership) {
+  if (!isThunderAdmin && !targetMembership) {
     throw new ForbiddenError("You are not a member of this organization");
   }
 
   dbUser.organizationId = orgId;
-  dbUser.role = targetMembership.role;
-  dbUser.employeeProfile = targetMembership.employeeProfile || null;
-  dbUser.isOnboarded =
-    targetMembership.role === "org:admin"
-      ? true
-      : Boolean(targetMembership.employeeProfile);
+  if (!isThunderAdmin && targetMembership) {
+    dbUser.role = targetMembership.role;
+    dbUser.employeeProfile = targetMembership.employeeProfile || null;
+    dbUser.isOnboarded =
+      targetMembership.role === "org:admin"
+        ? true
+        : Boolean(targetMembership.employeeProfile);
+  } else {
+    dbUser.employeeProfile = targetMembership?.employeeProfile || null;
+    dbUser.isOnboarded = true;
+  }
 
   await dbUser.save();
 
@@ -55,8 +61,8 @@ export const POST = withErrorHandler(async (req) => {
     message: `Switched to ${org.name}`,
     data: {
       ...org,
-      role: targetMembership.role,
-      membership: targetMembership,
+      role: isThunderAdmin ? "thunder-admin" : targetMembership.role,
+      membership: targetMembership || { organizationId: orgId, role: "thunder-admin" },
     },
   });
 

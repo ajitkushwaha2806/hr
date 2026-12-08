@@ -2,6 +2,7 @@ import { UnauthorizedError } from "@/lib/api/response-handler";
 import { getCurrentDbUser } from "@/lib/auth/session";
 import dbConnect from "@/lib/db";
 import Employee from "@/models/Employee";
+import Organization from "@/models/Organization";
 import User from "@/models/User";
 
 export async function getAuthContext() {
@@ -12,17 +13,28 @@ export async function getAuthContext() {
   }
 
   await dbConnect();
+  const isThunderAdmin = dbUser.role === "thunder-admin";
   let orgId = dbUser.organizationId || null;
   let orgRole = dbUser.role || "org:member";
 
-  if (orgId && Array.isArray(dbUser.memberships) && dbUser.memberships.length > 0) {
+  if (!isThunderAdmin && orgId && Array.isArray(dbUser.memberships) && dbUser.memberships.length > 0) {
     const activeMembership = dbUser.memberships.find((m) => m.organizationId === orgId);
     if (activeMembership?.role) {
       orgRole = activeMembership.role;
     }
   }
 
-  if (!orgId) {
+  if (!orgId && isThunderAdmin) {
+    const firstOrg = await Organization.findOne({ isActive: { $ne: false } })
+      .sort({ createdAt: 1 })
+      .select("orgId")
+      .lean();
+    if (firstOrg?.orgId) {
+      orgId = firstOrg.orgId;
+    }
+  }
+
+  if (!orgId && !isThunderAdmin) {
     const emp = await Employee.findOne({
       $or: [
         ...(dbUser.employeeProfile ? [{ _id: dbUser.employeeProfile }] : []),
