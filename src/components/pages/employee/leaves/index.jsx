@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import useNotification from "@/store/hooks/useNotification";
 import { LeaveFrontendService } from "@/services/frontend/leave";
+import posthog from "posthog-js";
 import ApplyLeaveModal from "./fragments/apply-leave-modal";
 
 export function EmployeeLeavesView() {
@@ -65,6 +66,10 @@ export function EmployeeLeavesView() {
     try {
       setIsSubmitting(true);
       await LeaveFrontendService.applyLeave(payload);
+      posthog.capture("leave_request_submitted", {
+        leave_type: payload.type,
+        day_type: payload.dayType,
+      });
       notify.success("Leave request submitted! Awaiting admin approval.");
       setIsApplyModalOpen(false);
       await fetchLeaves(false);
@@ -83,6 +88,7 @@ export function EmployeeLeavesView() {
     try {
       setCancellingId(leaveId);
       await LeaveFrontendService.cancelLeave(leaveId);
+      posthog.capture("leave_request_cancelled");
       notify.success("Leave request cancelled successfully");
       await fetchLeaves(false);
     } catch (err) {

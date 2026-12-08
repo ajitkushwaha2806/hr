@@ -1,4 +1,6 @@
 import crypto from "crypto";
+import { SeverityNumber } from "@opentelemetry/api-logs";
+import { after } from "next/server";
 import dbConnect from "@/lib/db";
 import Organization from "@/models/Organization";
 import { getAuthContext, getAuthUser, getUserRoleContext } from "@/lib/api/helpers/auth";
@@ -9,6 +11,7 @@ import {
   ForbiddenError,
 } from "@/lib/api/response-handler";
 import { getPlanById, computePlanAmountInr, TRIAL_PLAN } from "@/constants/subscription";
+import { flushPostHogLogs, posthogLogger } from "@/lib/posthog-logs";
 
 /**
  * POST /api/admin/subscription/verify
@@ -115,6 +118,17 @@ export const POST = withErrorHandler(async (req) => {
     },
     { upsert: true, new: true, setDefaultsOnInsert: true }
   ).lean();
+
+  posthogLogger?.emit({
+    body: "Subscription payment verified",
+    severityNumber: SeverityNumber.INFO,
+    attributes: {
+      subscription_plan: plan.id,
+      billing_cycle: planId === "trial" ? "monthly" : cleanBilling,
+      subscription_status: nextStatus.toLowerCase(),
+    },
+  });
+  after(() => flushPostHogLogs());
 
   return successResponse(
     {
