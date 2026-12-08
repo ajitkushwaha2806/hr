@@ -278,33 +278,58 @@ export default function BuildOrganizationView() {
 
       {/* Main Content Container matching Employee Onboarding */}
       <main className="flex-1 w-full px-0 sm:px-4 lg:px-6 py-0 sm:py-4 flex flex-col">
-        <div className="w-full flex-1 sm:flex-initial bg-white dark:bg-zinc-900 px-4 py-5 sm:p-6 lg:p-8 sm:rounded-md sm:border sm:border-border/50 sm:shadow-xs">
-          <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-8">
+        <div className="w-full flex-1 sm:flex-initial flex flex-col bg-white dark:bg-zinc-900 px-4 pt-5 pb-0 sm:p-6 lg:p-8 sm:rounded-md sm:border sm:border-border/50 sm:shadow-xs">
+          <form onSubmit={handleSubmit} className="flex-1 flex flex-col justify-between gap-6 sm:gap-8">
             {step === 1 ? (
               <div className="space-y-6">
                 {/* Company Logo Upload */}
-                <div className="flex items-center gap-3.5 p-3.5 rounded-md border border-border/60 bg-slate-50/60 dark:bg-zinc-900/40">
-                  <div className="relative size-14 rounded-md border border-border/60 bg-white dark:bg-zinc-900 flex items-center justify-center overflow-hidden shrink-0">
-                    {logo ? (
-                      <Image
-                        src={logo}
-                        alt="Company logo"
-                        fill
-                        className="object-cover"
-                        unoptimized
-                      />
-                    ) : (
-                      <Building2 className="size-6 text-primary/60" />
-                    )}
-                  </div>
+                <div className="flex justify-center">
+                  <div className="relative">
+                    <button
+                      type="button"
+                      disabled={isUploadingLogo}
+                      onClick={() => logoInputRef.current?.click()}
+                      aria-label="Upload company logo"
+                      className="relative size-20 rounded-xl border border-dashed border-border/80 bg-slate-50/80 dark:bg-zinc-900/60 hover:border-primary/60 hover:bg-primary/[0.03] transition-colors flex items-center justify-center overflow-hidden cursor-pointer disabled:opacity-60"
+                    >
+                      {logo ? (
+                        <Image
+                          src={logo}
+                          alt="Company logo"
+                          fill
+                          className="object-cover"
+                          unoptimized
+                        />
+                      ) : (
+                        <Building2 className="size-7 text-primary/50" />
+                      )}
+                      {isUploadingLogo && (
+                        <div className="absolute inset-0 bg-black/35 flex items-center justify-center">
+                          <Loader2 className="size-5 text-white animate-spin" />
+                        </div>
+                      )}
+                    </button>
 
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs sm:text-sm font-semibold text-foreground">
-                      {logo ? "Company Logo Uploaded" : "Company Logo (Optional)"}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
-                      Square PNG, JPG or SVG recommended for app &amp; payslips
-                    </p>
+                    <button
+                      type="button"
+                      disabled={isUploadingLogo}
+                      onClick={() => logoInputRef.current?.click()}
+                      aria-label={logo ? "Change logo" : "Upload logo"}
+                      className="absolute -bottom-1.5 -right-1.5 size-7 rounded-full bg-primary text-white shadow-sm border-2 border-white dark:border-zinc-900 flex items-center justify-center cursor-pointer hover:bg-primary/90 transition-colors"
+                    >
+                      <Upload className="size-3.5" />
+                    </button>
+
+                    {logo && (
+                      <button
+                        type="button"
+                        onClick={() => setLogo("")}
+                        aria-label="Remove logo"
+                        className="absolute -top-1.5 -right-1.5 size-6 rounded-full bg-white dark:bg-zinc-800 text-muted-foreground hover:text-destructive shadow-sm border border-border/70 flex items-center justify-center cursor-pointer transition-colors"
+                      >
+                        <Trash2 className="size-3" />
+                      </button>
+                    )}
                   </div>
 
                   <input
@@ -314,36 +339,6 @@ export default function BuildOrganizationView() {
                     onChange={handleLogoUpload}
                     className="hidden"
                   />
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={isUploadingLogo}
-                      onClick={() => logoInputRef.current?.click()}
-                      className="h-9 px-3 rounded-md text-xs font-semibold gap-1.5 cursor-pointer"
-                    >
-                      {isUploadingLogo ? (
-                        <Loader2 className="size-3.5 animate-spin" />
-                      ) : (
-                        <Upload className="size-3.5" />
-                      )}
-                      <span>{logo ? "Change" : "Upload"}</span>
-                    </Button>
-                    {logo && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setLogo("")}
-                        className="size-9 rounded-md text-muted-foreground hover:text-destructive cursor-pointer"
-                        title="Remove logo"
-                      >
-                        <Trash2 className="size-3.5" />
-                      </Button>
-                    )}
-                  </div>
                 </div>
 
                 {/* Floating Fields Grid */}
@@ -417,27 +412,10 @@ export default function BuildOrganizationView() {
               <div className="space-y-6">
                 {/* Office Location Section */}
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold text-foreground uppercase tracking-wider flex items-center gap-1.5">
-                      <MapPin className="size-3.5 text-primary" />
-                      <span>Office Geofence</span>
-                    </p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={isDetectingLocation}
-                      onClick={handleDetectLocation}
-                      className="h-8.5 px-3 rounded-md text-xs font-semibold gap-1.5 cursor-pointer text-primary border-primary/30 hover:bg-primary/5"
-                    >
-                      {isDetectingLocation ? (
-                        <Loader2 className="size-3.5 animate-spin" />
-                      ) : (
-                        <Crosshair className="size-3.5" />
-                      )}
-                      <span>Use Current Location</span>
-                    </Button>
-                  </div>
+                  <p className="text-xs font-semibold text-foreground uppercase tracking-wider flex items-center gap-1.5">
+                    <MapPin className="size-3.5 text-primary" />
+                    <span>Office Geofence</span>
+                  </p>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-5 pt-1">
                     <FloatingField
@@ -451,39 +429,42 @@ export default function BuildOrganizationView() {
                       labelBgClassName="bg-white dark:bg-zinc-900"
                     />
 
-                    <FloatingField
-                      id="office-lat"
-                      label="Latitude *"
-                      icon={Crosshair}
-                      type="number"
-                      step="any"
-                      placeholder="28.613900"
-                      value={latitude}
-                      error={errors.latitude}
-                      onChange={(e) => {
-                        setLatitude(e.target.value);
-                        clearError("latitude");
-                      }}
-                      labelBgClassName="bg-white dark:bg-zinc-900"
-                      required
-                    />
-
-                    <FloatingField
-                      id="office-lng"
-                      label="Longitude *"
-                      icon={Crosshair}
-                      type="number"
-                      step="any"
-                      placeholder="77.209000"
-                      value={longitude}
-                      error={errors.longitude}
-                      onChange={(e) => {
-                        setLongitude(e.target.value);
-                        clearError("longitude");
-                      }}
-                      labelBgClassName="bg-white dark:bg-zinc-900"
-                      required
-                    />
+                    <div className="lg:col-span-2 space-y-1.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={isDetectingLocation}
+                        onClick={handleDetectLocation}
+                        className={cn(
+                          "w-full h-12 rounded-md text-xs font-semibold gap-2 cursor-pointer justify-center transition-colors",
+                          latitude && longitude
+                            ? "border-emerald-500/40 bg-emerald-500/5 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10"
+                            : errors.latitude || errors.longitude
+                              ? "border-rose-500/60 bg-rose-500/5 text-rose-600 hover:bg-rose-500/10"
+                              : "border-primary/30 text-primary hover:bg-primary/5"
+                        )}
+                      >
+                        {isDetectingLocation ? (
+                          <Loader2 className="size-4 animate-spin" />
+                        ) : latitude && longitude ? (
+                          <CheckCircle2 className="size-4" />
+                        ) : (
+                          <Crosshair className="size-4" />
+                        )}
+                        <span>
+                          {isDetectingLocation
+                            ? "Detecting Location..."
+                            : latitude && longitude
+                              ? "Current Location Captured (Tap to Refresh)"
+                              : "Get Current Location *"}
+                        </span>
+                      </Button>
+                      {(errors.latitude || errors.longitude) && !(latitude && longitude) && (
+                        <p className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                          {errors.latitude || errors.longitude}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-5 pt-1">
@@ -567,8 +548,8 @@ export default function BuildOrganizationView() {
               </div>
             )}
 
-            {/* Footer matching Employee Onboarding FormFooter */}
-            <div className="pt-6 sm:pt-8 border-t border-border/40 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
+            {/* Footer pinned at bottom */}
+            <div className="mt-auto sticky bottom-0 sm:static z-20 -mx-4 px-4 sm:mx-0 sm:px-0 pt-3.5 pb-[calc(env(safe-area-inset-bottom,0px)+0.85rem)] sm:pt-8 sm:pb-0 bg-white/95 dark:bg-zinc-900/95 sm:bg-transparent backdrop-blur-sm sm:backdrop-blur-none border-t border-border/40 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
               {step > 1 ? (
                 <Button
                   type="button"

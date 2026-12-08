@@ -30,9 +30,13 @@ export const posthogLoggerProvider = token && host
 export const posthogLogger = posthogLoggerProvider?.getLogger("hrbook-posthog");
 
 export function register() {
-  if (!posthogLoggerProvider && process.env.NODE_ENV !== "production") {
-    console.warn(
-      `${missingVariable} variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once ${missingVariable} is configured`,
-    );
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    if (posthogLogger) {
+      globalThis.__posthogLogger = posthogLogger;
+    } else if (process.env.NODE_ENV !== "production") {
+      console.warn(
+        `${missingVariable} variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once ${missingVariable} is configured`,
+      );
+    }
   }
 }

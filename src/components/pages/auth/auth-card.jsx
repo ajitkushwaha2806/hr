@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
@@ -14,7 +13,6 @@ import {
   EyeOff,
   Loader2,
   ArrowRight,
-  KeyRound,
   ArrowLeft,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -241,10 +239,8 @@ export default function AuthCard({ initialMode = "signin" }) {
   const queryClient = useQueryClient();
   const notify = useNotification();
 
-  // "signin" | "signup" | "reset"
-  const [view, setView] = useState(initialMode);
-  // "password" | "otp"
-  const [loginMethod, setLoginMethod] = useState("password");
+  // "email" | "password" | "otp" | "details" | "reset"
+  const [step, setStep] = useState("email");
 
   const inviteToken = searchParams?.get("invite") || "";
   const invitedEmail = searchParams?.get("email") || "";
@@ -255,7 +251,6 @@ export default function AuthCard({ initialMode = "signin" }) {
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [otp, setOtp] = useState("");
-  const [otpSent, setOtpSent] = useState(false);
   const [resendTimer, setResendTimer] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -276,13 +271,52 @@ export default function AuthCard({ initialMode = "signin" }) {
     router.refresh();
   };
 
+  const sendOtp = async (purpose) => {
+    const cleanEmail = email.trim().toLowerCase();
+    await axios.post("/api/auth/otp/send", { email: cleanEmail, purpose });
+    setResendTimer(30);
+    notify.success("6-digit verification code sent to your email");
+  };
+
+  const handleCheckEmail = async (e) => {
+    e.preventDefault();
+    setErrorMsg("");
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setErrorMsg("Please enter a valid email address");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      const res = await axios.post("/api/auth/check-email", { email: cleanEmail });
+      const { hasPassword } = res?.data?.data || {};
+      setEmail(cleanEmail);
+      setPassword("");
+      setOtp("");
+
+      if (hasPassword && initialMode !== "signup") {
+        setStep("password");
+      } else if (hasPassword) {
+        setStep("password");
+      } else {
+        await sendOtp("REGISTER");
+        setStep("otp");
+      }
+    } catch (err) {
+      setErrorMsg(err?.response?.data?.message || "Could not verify email address");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handlePasswordLogin = async (e) => {
     e.preventDefault();
     setErrorMsg("");
     try {
       setIsSubmitting(true);
       await axios.post("/api/auth/login", {
-        email,
+        email: email.trim().toLowerCase(),
         password,
         ...(inviteToken ? { inviteToken } : {}),
       });
@@ -294,27 +328,9 @@ export default function AuthCard({ initialMode = "signin" }) {
     }
   };
 
-  const handleRegister = async (e) => {
+  const handleVerifySignupOtp = async (e) => {
     e.preventDefault();
     setErrorMsg("");
-
-    if (!otpSent) {
-      if (name.trim().length < 2) {
-        setErrorMsg("Please enter your full name");
-        return;
-      }
-      if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-        setErrorMsg("Please enter a valid email address");
-        return;
-      }
-      if (password.length < 6) {
-        setErrorMsg("Password must be at least 6 characters long");
-        return;
-      }
-      await handleSendOtp("REGISTER");
-      return;
-    }
-
     if (otp.trim().length !== 6) {
       setErrorMsg("Please enter the 6-digit verification code sent to your email");
       return;
@@ -323,8 +339,36 @@ export default function AuthCard({ initialMode = "signin" }) {
     try {
       setIsSubmitting(true);
       await axios.post("/api/auth/otp/verify", {
+        email: email.trim().toLowerCase(),
+        otp: otp.trim(),
+        purpose: "REGISTER",
+        verifyOnly: true,
+      });
+      setStep("details");
+    } catch (err) {
+      setErrorMsg(err?.response?.data?.message || "Invalid or expired verification code");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleCompleteRegistration = async (e) => {
+    e.preventDefault();
+    setErrorMsg("");
+    if (name.trim().length < 2) {
+      setErrorMsg("Please enter your full name");
+      return;
+    }
+    if (password.length < 6) {
+      setErrorMsg("Password must be at least 6 characters long");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      await axios.post("/api/auth/otp/verify", {
         name: name.trim(),
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         password,
         otp: otp.trim(),
         purpose: "REGISTER",
@@ -338,18 +382,11 @@ export default function AuthCard({ initialMode = "signin" }) {
     }
   };
 
-  const handleSendOtp = async (purpose) => {
+  const handleResendOtp = async (purpose) => {
     setErrorMsg("");
-    if (!email.trim()) {
-      setErrorMsg("Please enter your email address first");
-      return;
-    }
     try {
       setIsSubmitting(true);
-      await axios.post("/api/auth/otp/send", { email: email.trim(), purpose });
-      setOtpSent(true);
-      setResendTimer(30);
-      notify.success("6-digit verification code sent to your email");
+      await sendOtp(purpose);
     } catch (err) {
       setErrorMsg(err?.response?.data?.message || "Failed to send verification code");
     } finally {
@@ -357,20 +394,16 @@ export default function AuthCard({ initialMode = "signin" }) {
     }
   };
 
-  const handleVerifyOtpLogin = async (e) => {
-    e.preventDefault();
+  const handleForgotPassword = async () => {
     setErrorMsg("");
+    setOtp("");
+    setNewPassword("");
     try {
       setIsSubmitting(true);
-      await axios.post("/api/auth/otp/verify", {
-        email: email.trim(),
-        otp: otp.trim(),
-        purpose: "LOGIN",
-        ...(inviteToken ? { inviteToken } : {}),
-      });
-      await finishAuth("Signed in with OTP");
+      await sendOtp("RESET_PASSWORD");
+      setStep("reset");
     } catch (err) {
-      setErrorMsg(err?.response?.data?.message || "Invalid or expired code");
+      setErrorMsg(err?.response?.data?.message || "Failed to send reset code");
     } finally {
       setIsSubmitting(false);
     }
@@ -379,10 +412,18 @@ export default function AuthCard({ initialMode = "signin" }) {
   const handleResetPassword = async (e) => {
     e.preventDefault();
     setErrorMsg("");
+    if (otp.trim().length !== 6) {
+      setErrorMsg("Please enter the 6-digit verification code");
+      return;
+    }
+    if (newPassword.length < 6) {
+      setErrorMsg("New password must be at least 6 characters long");
+      return;
+    }
     try {
       setIsSubmitting(true);
       await axios.post("/api/auth/otp/verify", {
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         otp: otp.trim(),
         newPassword,
         purpose: "RESET_PASSWORD",
@@ -395,18 +436,11 @@ export default function AuthCard({ initialMode = "signin" }) {
     }
   };
 
-  const switchToReset = () => {
-    setView("reset");
-    setOtp("");
-    setOtpSent(false);
+  const resetToEmailStep = () => {
+    setStep("email");
+    setPassword("");
     setNewPassword("");
-    setErrorMsg("");
-  };
-
-  const switchBackToSignIn = () => {
-    setView("signin");
     setOtp("");
-    setOtpSent(false);
     setErrorMsg("");
   };
 
@@ -419,54 +453,16 @@ export default function AuthCard({ initialMode = "signin" }) {
 
         {/* Main White Auth Sheet */}
         <div className="-mt-3 rounded-t-2xl sm:rounded-none sm:mt-0 bg-white dark:bg-zinc-900 px-5 pt-5 pb-4 sm:p-6 flex-1 flex flex-col space-y-4 relative z-10">
-        <div className="space-y-4">
-          {displayedError && (
-            <div className="p-2.5 rounded-md bg-rose-500/10 border border-rose-500/25 text-xs font-medium text-rose-600 dark:text-rose-400">
-              {displayedError}
-            </div>
-          )}
+          <div className="space-y-4">
+            {displayedError && (
+              <div className="p-2.5 rounded-md bg-rose-500/10 border border-rose-500/25 text-xs font-medium text-rose-600 dark:text-rose-400">
+                {displayedError}
+              </div>
+            )}
 
-        {/* SIGN IN VIEW */}
-        {view === "signin" && (
-          <>
-            {/* Method Switcher */}
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-md bg-muted/60 border border-border/50">
-              <button
-                type="button"
-                onClick={() => {
-                  setLoginMethod("password");
-                  setErrorMsg("");
-                }}
-                className={`py-2 px-2 rounded-md text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                  loginMethod === "password"
-                    ? "bg-white dark:bg-zinc-800 text-foreground shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Lock className="size-3.5" />
-                <span>Password</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setLoginMethod("otp");
-                  setOtpSent(false);
-                  setOtp("");
-                  setErrorMsg("");
-                }}
-                className={`py-2 px-2 rounded-md text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                  loginMethod === "otp"
-                    ? "bg-white dark:bg-zinc-800 text-foreground shadow-2xs"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <KeyRound className="size-3.5" />
-                <span>Email OTP</span>
-              </button>
-            </div>
-
-            {loginMethod === "password" ? (
-              <form id="auth-main-form" onSubmit={handlePasswordLogin} className="space-y-3.5">
+            {/* STEP 1: ENTER EMAIL */}
+            {step === "email" && (
+              <form id="auth-main-form" onSubmit={handleCheckEmail} className="space-y-3.5">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold">Email Address</Label>
                   <div className="relative">
@@ -476,10 +472,30 @@ export default function AuthCard({ initialMode = "signin" }) {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@company.com"
+                      autoFocus
                       className="h-11 sm:h-10.5 pl-9.5 text-sm sm:text-[13px] rounded-md"
                       required
                     />
                   </div>
+                </div>
+              </form>
+            )}
+
+            {/* STEP 2A: EXISTING USER -> PASSWORD */}
+            {step === "password" && (
+              <form id="auth-main-form" onSubmit={handlePasswordLogin} className="space-y-3.5">
+                <div className="p-2.5 rounded-md bg-muted/50 border border-border/60 flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <p className="text-[11px] text-muted-foreground">Signing in as</p>
+                    <p className="font-semibold text-foreground truncate">{email}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={resetToEmailStep}
+                    className="text-[11px] font-semibold text-primary hover:underline shrink-0 cursor-pointer"
+                  >
+                    Change
+                  </button>
                 </div>
 
                 <div className="space-y-1.5">
@@ -487,8 +503,9 @@ export default function AuthCard({ initialMode = "signin" }) {
                     <Label className="text-xs font-semibold">Password</Label>
                     <button
                       type="button"
-                      onClick={switchToReset}
-                      className="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                      disabled={isSubmitting}
+                      onClick={handleForgotPassword}
+                      className="text-[11px] font-semibold text-primary hover:underline cursor-pointer disabled:opacity-60"
                     >
                       Forgot password?
                     </button>
@@ -500,6 +517,7 @@ export default function AuthCard({ initialMode = "signin" }) {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your password"
+                      autoFocus
                       className="h-11 sm:h-10.5 pl-9.5 pr-10 text-sm sm:text-[13px] rounded-md"
                       required
                     />
@@ -514,8 +532,45 @@ export default function AuthCard({ initialMode = "signin" }) {
                   </div>
                 </div>
               </form>
-            ) : (
-              <form id="auth-main-form" onSubmit={handleVerifyOtpLogin} className="space-y-3.5">
+            )}
+
+            {/* STEP 2B: NEW USER -> VERIFY EMAIL OTP */}
+            {step === "otp" && (
+              <form id="auth-main-form" onSubmit={handleVerifySignupOtp} className="space-y-3.5">
+                <div className="p-2.5 rounded-md bg-muted/50 border border-border/60 flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <p className="text-[11px] text-muted-foreground">Verification code sent to</p>
+                    <p className="font-semibold text-foreground truncate">{email}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={resetToEmailStep}
+                    className="text-[11px] font-semibold text-primary hover:underline shrink-0 cursor-pointer"
+                  >
+                    Change
+                  </button>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs font-semibold">6-Digit OTP Code</Label>
+                    <button
+                      type="button"
+                      disabled={resendTimer > 0 || isSubmitting}
+                      onClick={() => handleResendOtp("REGISTER")}
+                      className="text-[11px] font-semibold text-primary disabled:text-muted-foreground hover:underline cursor-pointer"
+                    >
+                      {resendTimer > 0 ? `Resend in ${resendTimer}s` : "Resend code"}
+                    </button>
+                  </div>
+                  <OtpBoxesInput value={otp} onChange={setOtp} disabled={isSubmitting} />
+                </div>
+              </form>
+            )}
+
+            {/* STEP 3: NEW USER -> NAME & PASSWORD (EMAIL DISABLED) */}
+            {step === "details" && (
+              <form id="auth-main-form" onSubmit={handleCompleteRegistration} className="space-y-3.5">
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold">Email Address</Label>
                   <div className="relative">
@@ -523,54 +578,19 @@ export default function AuthCard({ initialMode = "signin" }) {
                     <Input
                       type="email"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@company.com"
-                      className="h-11 sm:h-10.5 pl-9.5 text-sm sm:text-[13px] rounded-md"
-                      disabled={otpSent}
-                      required
+                      disabled
+                      className="h-11 sm:h-10.5 pl-9.5 pr-14 text-sm sm:text-[13px] rounded-md bg-zinc-100 dark:bg-zinc-800/80 text-zinc-500 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700 opacity-100 cursor-not-allowed"
                     />
+                    <button
+                      type="button"
+                      onClick={resetToEmailStep}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-primary hover:underline cursor-pointer"
+                    >
+                      Edit
+                    </button>
                   </div>
                 </div>
 
-                {otpSent && (
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <Label className="text-xs font-semibold">6-Digit OTP Code</Label>
-                      <button
-                        type="button"
-                        disabled={resendTimer > 0 || isSubmitting}
-                        onClick={() => handleSendOtp("LOGIN")}
-                        className="text-[11px] font-semibold text-primary disabled:text-muted-foreground hover:underline cursor-pointer"
-                      >
-                        {resendTimer > 0 ? `Resend in ${resendTimer}s` : "Resend code"}
-                      </button>
-                    </div>
-                    <OtpBoxesInput value={otp} onChange={setOtp} disabled={isSubmitting} />
-                  </div>
-                )}
-
-                {otpSent && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOtpSent(false);
-                      setOtp("");
-                    }}
-                    className="w-full text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
-                  >
-                    Change email address
-                  </button>
-                )}
-              </form>
-            )}
-          </>
-        )}
-
-        {/* SIGN UP VIEW */}
-        {view === "signup" && (
-          <form id="auth-main-form" onSubmit={handleRegister} className="space-y-3.5">
-            {!otpSent ? (
-              <>
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold">Full Name</Label>
                   <div className="relative">
@@ -580,6 +600,7 @@ export default function AuthCard({ initialMode = "signin" }) {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Ajit Kushwaha"
+                      autoFocus
                       className="h-11 sm:h-10.5 pl-9.5 text-sm sm:text-[13px] rounded-md"
                       required
                     />
@@ -587,22 +608,7 @@ export default function AuthCard({ initialMode = "signin" }) {
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">Work Email</Label>
-                  <div className="relative">
-                    <Mail className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <Input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@company.com"
-                      className="h-11 sm:h-10.5 pl-9.5 text-sm sm:text-[13px] rounded-md"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold">Password</Label>
+                  <Label className="text-xs font-semibold">Create Password</Label>
                   <div className="relative">
                     <Lock className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <Input
@@ -624,74 +630,39 @@ export default function AuthCard({ initialMode = "signin" }) {
                     </button>
                   </div>
                 </div>
-              </>
-            ) : (
-              <>
-                <div className="p-2.5 rounded-md bg-muted/50 border border-border/60 flex items-center justify-between gap-2 text-xs">
-                  <div className="min-w-0">
-                    <p className="text-[11px] text-muted-foreground">Verification code sent to</p>
-                    <p className="font-semibold text-foreground truncate">{email.trim()}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOtpSent(false);
-                      setOtp("");
-                      setErrorMsg("");
-                    }}
-                    className="text-[11px] font-semibold text-primary hover:underline shrink-0 cursor-pointer"
-                  >
-                    Edit
-                  </button>
-                </div>
+              </form>
+            )}
 
+            {/* STEP 2C: FORGOT PASSWORD RESET */}
+            {step === "reset" && (
+              <form id="auth-main-form" onSubmit={handleResetPassword} className="space-y-3.5">
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <Label className="text-xs font-semibold">6-Digit OTP Code</Label>
+                  <Label className="text-xs font-semibold">Account Email</Label>
+                  <div className="relative">
+                    <Mail className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Input
+                      type="email"
+                      value={email}
+                      disabled
+                      className="h-11 sm:h-10.5 pl-9.5 pr-14 text-sm sm:text-[13px] rounded-md bg-zinc-100 dark:bg-zinc-800/80 text-zinc-500 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700 opacity-100 cursor-not-allowed"
+                    />
                     <button
                       type="button"
-                      disabled={resendTimer > 0 || isSubmitting}
-                      onClick={() => handleSendOtp("REGISTER")}
-                      className="text-[11px] font-semibold text-primary disabled:text-muted-foreground hover:underline cursor-pointer"
+                      onClick={resetToEmailStep}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-primary hover:underline cursor-pointer"
                     >
-                      {resendTimer > 0 ? `Resend in ${resendTimer}s` : "Resend code"}
+                      Edit
                     </button>
                   </div>
-                  <OtpBoxesInput value={otp} onChange={setOtp} disabled={isSubmitting} />
                 </div>
-              </>
-            )}
-          </form>
-        )}
 
-        {/* RESET PASSWORD VIEW */}
-        {view === "reset" && (
-          <form id="auth-main-form" onSubmit={handleResetPassword} className="space-y-3.5">
-            <div className="space-y-1.5">
-              <Label className="text-xs font-semibold">Account Email</Label>
-              <div className="relative">
-                <Mail className="size-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <Input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@company.com"
-                  className="h-11 sm:h-10.5 pl-9.5 text-sm sm:text-[13px] rounded-md"
-                  disabled={otpSent}
-                  required
-                />
-              </div>
-            </div>
-
-            {otpSent && (
-              <>
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <Label className="text-xs font-semibold">6-Digit OTP Code</Label>
                     <button
                       type="button"
                       disabled={resendTimer > 0 || isSubmitting}
-                      onClick={() => handleSendOtp("RESET_PASSWORD")}
+                      onClick={() => handleResendOtp("RESET_PASSWORD")}
                       className="text-[11px] font-semibold text-primary disabled:text-muted-foreground hover:underline cursor-pointer"
                     >
                       {resendTimer > 0 ? `Resend in ${resendTimer}s` : "Resend code"}
@@ -717,190 +688,68 @@ export default function AuthCard({ initialMode = "signin" }) {
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
                     >
                       {showPassword ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
                     </button>
                   </div>
                 </div>
-              </>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep("password");
+                    setOtp("");
+                    setNewPassword("");
+                    setErrorMsg("");
+                  }}
+                  className="w-full flex items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer pt-1"
+                >
+                  <ArrowLeft className="size-3.5" />
+                  <span>Back to Password</span>
+                </button>
+              </form>
             )}
-
-            <button
-              type="button"
-              onClick={switchBackToSignIn}
-              className="w-full flex items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer pt-1"
-            >
-              <ArrowLeft className="size-3.5" />
-              <span>Back to Sign In</span>
-            </button>
-          </form>
-        )}
+          </div>
         </div>
       </div>
+
+      {/* Bottom Primary Button */}
+      <div className="shrink-0 bg-white/95 dark:bg-zinc-900/95 sm:bg-transparent border-t sm:border-t-0 border-border/40 shadow-[0_-4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.25)] sm:shadow-none px-5 pt-3.5 pb-[calc(env(safe-area-inset-bottom,0px)+0.85rem)] sm:px-6 sm:pb-6 sm:pt-0 z-20">
+        {(() => {
+          const buttonConfig = {
+            email: { label: "Continue", disabled: isSubmitting },
+            password: { label: "Sign In", disabled: isSubmitting },
+            otp: { label: "Verify Code", disabled: isSubmitting || otp.length !== 6 },
+            details: {
+              label: "Create Account",
+              disabled: isSubmitting || name.trim().length < 2 || password.length < 6,
+            },
+            reset: {
+              label: "Reset Password & Sign In",
+              disabled: isSubmitting || otp.length !== 6 || newPassword.length < 6,
+            },
+          }[step];
+
+          return (
+            <Button
+              type="submit"
+              form="auth-main-form"
+              disabled={buttonConfig?.disabled}
+              className="w-full h-11 sm:h-10 rounded-md text-[13px] sm:text-xs font-semibold gap-1.5 cursor-pointer shadow-sm shadow-primary/20 active:scale-[0.99] transition-all"
+            >
+              {isSubmitting ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <>
+                  <span>{buttonConfig?.label}</span>
+                  <ArrowRight className="size-3.5" />
+                </>
+              )}
+            </Button>
+          );
+        })()}
       </div>
-
-      {/* Bottom Primary Button + Footer Switch */}
-        <div className="shrink-0 bg-white/95 dark:bg-zinc-900/95 sm:bg-transparent border-t sm:border-t-0 border-border/40 shadow-[0_-4px_20px_rgba(0,0,0,0.04)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.25)] sm:shadow-none px-5 pt-3.5 pb-[calc(env(safe-area-inset-bottom,0px)+0.85rem)] sm:px-6 sm:pb-6 sm:pt-0 z-20 space-y-2.5">
-          {view === "signin" && loginMethod === "password" && (
-            <Button
-              type="submit"
-              form="auth-main-form"
-              disabled={isSubmitting}
-              className="w-full h-11 sm:h-10 rounded-md text-[13px] sm:text-xs font-semibold gap-1.5 cursor-pointer shadow-sm shadow-primary/20 active:scale-[0.99] transition-all"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="size-3.5 animate-spin" />
-                  <span>Signing in...</span>
-                </>
-              ) : (
-                <>
-                  <span>Sign In</span>
-                  <ArrowRight className="size-3.5" />
-                </>
-              )}
-            </Button>
-          )}
-
-          {view === "signin" && loginMethod === "otp" && !otpSent && (
-            <Button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => handleSendOtp("LOGIN")}
-              className="w-full h-11 sm:h-10 rounded-md text-[13px] sm:text-xs font-semibold gap-1.5 cursor-pointer shadow-sm shadow-primary/20 active:scale-[0.99] transition-all"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="size-3.5 animate-spin" />
-                  <span>Sending Code...</span>
-                </>
-              ) : (
-                <>
-                  <span>Send Login Code</span>
-                  <ArrowRight className="size-3.5" />
-                </>
-              )}
-            </Button>
-          )}
-
-          {view === "signin" && loginMethod === "otp" && otpSent && (
-            <Button
-              type="submit"
-              form="auth-main-form"
-              disabled={isSubmitting || otp.length !== 6}
-              className="w-full h-11 sm:h-10 rounded-md text-[13px] sm:text-xs font-semibold gap-1.5 cursor-pointer shadow-sm shadow-primary/20 active:scale-[0.99] transition-all"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="size-3.5 animate-spin" />
-                  <span>Verifying...</span>
-                </>
-              ) : (
-                <>
-                  <span>Verify &amp; Sign In</span>
-                  <ArrowRight className="size-3.5" />
-                </>
-              )}
-            </Button>
-          )}
-
-          {view === "signup" && (
-            <Button
-              type="submit"
-              form="auth-main-form"
-              disabled={isSubmitting || (otpSent && otp.length !== 6)}
-              className="w-full h-11 sm:h-10 rounded-md text-[13px] sm:text-xs font-semibold gap-1.5 cursor-pointer shadow-sm shadow-primary/20 active:scale-[0.99] transition-all"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="size-3.5 animate-spin" />
-                  <span>{otpSent ? "Verifying & Creating..." : "Sending Code..."}</span>
-                </>
-              ) : (
-                <>
-                  <span>{otpSent ? "Verify & Create Account" : "Send Verification Code"}</span>
-                  <ArrowRight className="size-3.5" />
-                </>
-              )}
-            </Button>
-          )}
-
-          {view === "reset" && !otpSent && (
-            <Button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => handleSendOtp("RESET_PASSWORD")}
-              className="w-full h-11 sm:h-10 rounded-md text-[13px] sm:text-xs font-semibold gap-1.5 cursor-pointer shadow-sm shadow-primary/20 active:scale-[0.99] transition-all"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="size-3.5 animate-spin" />
-                  <span>Sending Reset Code...</span>
-                </>
-              ) : (
-                <>
-                  <span>Send Reset Code</span>
-                  <ArrowRight className="size-3.5" />
-                </>
-              )}
-            </Button>
-          )}
-
-          {view === "reset" && otpSent && (
-            <Button
-              type="submit"
-              form="auth-main-form"
-              disabled={isSubmitting || otp.length !== 6 || newPassword.length < 6}
-              className="w-full h-11 sm:h-10 rounded-md text-[13px] sm:text-xs font-semibold gap-1.5 cursor-pointer shadow-sm shadow-primary/20 active:scale-[0.99] transition-all"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="size-3.5 animate-spin" />
-                  <span>Resetting Password...</span>
-                </>
-              ) : (
-                <>
-                  <span>Reset Password &amp; Sign In</span>
-                  <ArrowRight className="size-3.5" />
-                </>
-              )}
-            </Button>
-          )}
-
-          {view !== "reset" && (
-            <div className="text-center">
-              {view === "signin" ? (
-                <p className="text-xs text-muted-foreground">
-                  Don&apos;t have an account?{" "}
-                  <Link
-                    href={
-                      inviteToken
-                        ? `/sign-up?invite=${encodeURIComponent(inviteToken)}${invitedEmail ? `&email=${encodeURIComponent(invitedEmail)}` : ""}`
-                        : "/sign-up"
-                    }
-                    className="font-semibold text-primary hover:underline"
-                  >
-                    Create Account
-                  </Link>
-                </p>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  Already have an account?{" "}
-                  <Link
-                    href={
-                      inviteToken
-                        ? `/sign-in?invite=${encodeURIComponent(inviteToken)}${invitedEmail ? `&email=${encodeURIComponent(invitedEmail)}` : ""}`
-                        : "/sign-in"
-                    }
-                    className="font-semibold text-primary hover:underline"
-                  >
-                    Sign In
-                  </Link>
-                </p>
-              )}
-            </div>
-          )}
-        </div>
     </div>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
 import axios from "axios";
 import posthog from "posthog-js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,11 +19,15 @@ import {
   Building2,
   Users,
   ArrowRight,
+  ArrowLeft,
+  ChevronDown,
   Sparkles,
   AlertCircle,
+  LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import useNotification from "@/store/hooks/useNotification";
+import { useAuthUser } from "@/provider/auth";
 import { SUBSCRIPTION_PLANS, TRIAL_PLAN, computePlanAmountInr } from "@/constants/subscription";
 import { cn } from "@/lib/utils";
 
@@ -59,11 +65,16 @@ function formatDate(raw) {
 }
 
 export default function SubscriptionManagement() {
+  const router = useRouter();
   const notify = useNotification();
   const queryClient = useQueryClient();
+  const { signOut } = useAuthUser();
 
   const [billingCycle, setBillingCycle] = useState("monthly");
   const [processingPlanId, setProcessingPlanId] = useState(null);
+  const [showMorePlans, setShowMorePlans] = useState(false);
+  const [selectedCheckoutPlan, setSelectedCheckoutPlan] = useState("trial");
+  const [planMenuOpen, setPlanMenuOpen] = useState(false);
 
   const { data, isFetching, refetch } = useQuery({
     queryKey: ["admin-subscription"],
@@ -220,15 +231,189 @@ export default function SubscriptionManagement() {
     ? subscription.paymentHistory
     : [];
 
-  return (
-    <div className="flex flex-col m-0 sm:m-4 min-w-0 pb-4">
-      <div className="bg-white dark:bg-zinc-900 p-3 sm:p-5 rounded-none sm:rounded-md border-y sm:border border-border/50 shadow-xs space-y-5 min-w-0">
+  const isTrialPending = subscription.status === "PENDING_TRIAL" && !subscription.trialUsed;
+  const isPaywallMode =
+    isTrialPending ||
+    subscription.status === "EXPIRED" ||
+    subscription.status === "CANCELLED" ||
+    subscription.hasActiveAccess === false;
+  const shouldShowPlanGrid = !isTrialPending || showMorePlans;
 
+  const handleLogout = async () => {
+    await signOut();
+    router.replace("/sign-in");
+  };
+
+  const planOptions = [
+    {
+      id: "trial",
+      title: "3-Day Trial",
+      meta: `Up to ${TRIAL_PLAN.maxEmployees} staff`,
+      amount: TRIAL_PLAN.trialPrice,
+      icon: Sparkles,
+      badge: "₹9 Offer",
+      iconClass: "bg-primary/10 text-primary",
+    },
+    ...SUBSCRIPTION_PLANS.map((plan) => ({
+      id: plan.id,
+      title: plan.title,
+      meta: `Up to ${plan.maxEmployees} staff`,
+      amount: computePlanAmountInr(plan, billingCycle),
+      icon: PLAN_ICONS[plan.id] || Zap,
+      badge: plan.isPopular ? "Popular" : null,
+      iconClass:
+        plan.id === "growth"
+          ? "bg-violet-500/12 text-violet-600 dark:text-violet-400"
+          : plan.id === "enterprise"
+            ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"
+            : "bg-orange-500/12 text-orange-600 dark:text-orange-400",
+    })),
+  ];
+  const activeOption =
+    planOptions.find((opt) => opt.id === selectedCheckoutPlan) || planOptions[0];
+  const ActiveBtnIcon = activeOption.icon;
+
+  const renderPlanActionRow = (className = "") => (
+    <div className={cn("grid grid-cols-2 md:grid-cols-[200px_1fr] gap-2.5", className)}>
+      {/* Left: Plan Selector Dropdown */}
+      <div className="relative min-w-0">
+        {planMenuOpen && (
+          <>
+            <div
+              className="fixed inset-0 z-20"
+              onClick={() => setPlanMenuOpen(false)}
+            />
+            <div className="absolute bottom-full left-0 mb-2 w-72 sm:w-80 z-30 rounded-sm border border-border bg-white dark:bg-zinc-900 shadow-xl p-1.5 space-y-1">
+              <p className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                Choose a plan
+              </p>
+              {planOptions.map((opt) => {
+                const isSelected = opt.id === activeOption.id;
+                const OptIcon = opt.icon;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCheckoutPlan(opt.id);
+                      setPlanMenuOpen(false);
+                    }}
+                    className={cn(
+                      "w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-sm text-left transition-colors cursor-pointer",
+                      isSelected
+                        ? "bg-primary/[0.08] ring-1 ring-primary/30 text-foreground"
+                        : "hover:bg-muted/60 text-foreground"
+                    )}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={cn(
+                          "size-7 rounded-sm flex items-center justify-center shrink-0",
+                          opt.iconClass
+                        )}
+                      >
+                        <OptIcon className="size-3.5" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-xs font-bold truncate">{opt.title}</p>
+                          {opt.badge && (
+                            <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-sm bg-primary/12 text-primary leading-tight">
+                              {opt.badge}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[10.5px] text-muted-foreground truncate">
+                          {opt.meta}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="text-xs font-extrabold tabular-nums">
+                        ₹{opt.amount.toLocaleString("en-IN")}
+                      </span>
+                      {isSelected && <Check className="size-3.5 text-primary" />}
+                    </div>
+                  </button>
+                );
+              })}
+              <div className="pt-1 mt-1 border-t border-border/50">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlanMenuOpen(false);
+                    setShowMorePlans(true);
+                  }}
+                  className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-sm text-[11px] font-semibold text-primary hover:bg-primary/5 cursor-pointer"
+                >
+                  <span>Compare all plans</span>
+                  <ArrowRight className="size-3.5" />
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setPlanMenuOpen((prev) => !prev)}
+          className="w-full h-11 px-2.5 rounded-sm border-border/80 bg-slate-50/70 dark:bg-zinc-900 hover:bg-slate-100/80 justify-between gap-2 cursor-pointer"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className={cn(
+                "size-7 rounded-sm flex items-center justify-center shrink-0",
+                activeOption.iconClass
+              )}
+            >
+              <ActiveBtnIcon className="size-3.5" />
+            </span>
+            <div className="text-left min-w-0">
+              <p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground leading-none">
+                Plan
+              </p>
+              <p className="text-xs font-bold text-foreground truncate leading-tight mt-0.5">
+                {activeOption.title}
+              </p>
+            </div>
+          </div>
+          <ChevronDown
+            className={cn(
+              "size-4 text-muted-foreground shrink-0 transition-transform",
+              planMenuOpen && "rotate-180"
+            )}
+          />
+        </Button>
+      </div>
+
+      {/* Right: Pay Selected Amount */}
+      <Button
+        type="button"
+        disabled={Boolean(processingPlanId)}
+        onClick={() => handleCheckout(activeOption.id)}
+        className="w-full h-11 px-3 rounded-sm text-xs sm:text-[13px] font-bold cursor-pointer gap-1.5 shadow-sm shadow-primary/25"
+      >
+        {processingPlanId === activeOption.id ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : (
+          <>
+            <span>Pay ₹{activeOption.amount.toLocaleString("en-IN")}</span>
+            <ArrowRight className="size-4 shrink-0" />
+          </>
+        )}
+      </Button>
+    </div>
+  );
+
+  const innerContent = (
+    <>
         {/* ── Header + Billing Toggle ──────────────────────────────────────── */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-border/40">
+        {(!isPaywallMode || !isTrialPending || showMorePlans) && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-border/40">
           <div className="flex items-center justify-between gap-3 min-w-0">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="size-9 sm:size-10 rounded-md bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
+              <div className="size-9 sm:size-10 rounded-sm bg-primary/10 text-primary border border-primary/20 flex items-center justify-center shrink-0">
                 <CreditCard className="size-4.5 sm:size-5" />
               </div>
               <div className="min-w-0">
@@ -246,7 +431,7 @@ export default function SubscriptionManagement() {
               size="sm"
               onClick={() => refetch()}
               disabled={isFetching}
-              className="sm:hidden h-8 w-8 p-0 rounded-md border-border/60 cursor-pointer shrink-0"
+              className="sm:hidden h-8 w-8 p-0 rounded-sm border-border/60 cursor-pointer shrink-0"
               title="Refresh subscription"
             >
               <RefreshCw className={cn("size-3.5", isFetching && "animate-spin")} />
@@ -254,7 +439,7 @@ export default function SubscriptionManagement() {
           </div>
 
           <div className="flex items-center justify-between sm:justify-end gap-2">
-            <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto items-center gap-1 p-1 rounded-md border border-border/60 bg-slate-50/70 dark:bg-zinc-800/60">
+            <div className="grid grid-cols-2 sm:inline-flex w-full sm:w-auto items-center gap-1 p-1 rounded-sm border border-border/60 bg-slate-50/70 dark:bg-zinc-800/60">
               <button
                 type="button"
                 onClick={() => setBillingCycle("monthly")}
@@ -289,49 +474,211 @@ export default function SubscriptionManagement() {
               size="sm"
               onClick={() => refetch()}
               disabled={isFetching}
-              className="hidden sm:inline-flex h-8.5 w-8.5 p-0 rounded-md border-border/60 cursor-pointer shrink-0"
+              className="hidden sm:inline-flex h-8.5 w-8.5 p-0 rounded-sm border-border/60 cursor-pointer shrink-0"
               title="Refresh subscription"
             >
               <RefreshCw className={cn("size-3.5", isFetching && "animate-spin")} />
             </Button>
           </div>
-        </div>
-
-        {/* ── Trial / Expiry Action Banner ─────────────────────────────────── */}
-        {subscription.status === "PENDING_TRIAL" && !subscription.trialUsed && (
-          <div className="p-3.5 sm:p-4 rounded-md border border-primary/30 bg-primary/[0.04] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex items-start gap-2.5 min-w-0">
-              <div className="size-8 rounded-md bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
-                <Sparkles className="size-4" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-bold text-foreground">
-                  Start your 3-Day Trial for just ₹{TRIAL_PLAN.trialPrice}
-                </p>
-                <p className="text-[11px] text-muted-foreground mt-0.5">
-                  Unlock full HRBook access for 3 days (up to 10 employees). After 3 days, continue on Starter at ₹{TRIAL_PLAN.recurringPrice}/month.
-                </p>
-              </div>
-            </div>
-            <Button
-              type="button"
-              size="sm"
-              disabled={Boolean(processingPlanId)}
-              onClick={() => handleCheckout("trial")}
-              className="h-9 px-4 rounded-md text-xs font-bold cursor-pointer shrink-0 gap-1.5"
-            >
-              {processingPlanId === "trial" ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <Sparkles className="size-3.5" />
-              )}
-              <span>Pay ₹{TRIAL_PLAN.trialPrice} &amp; Start 3-Day Trial</span>
-            </Button>
           </div>
         )}
 
+        {/* ── Trial / Expiry Action Banner ─────────────────────────────────── */}
+        {subscription.status === "PENDING_TRIAL" && !subscription.trialUsed && (
+          isPaywallMode && !showMorePlans ? (() => {
+            const activePlanObj = SUBSCRIPTION_PLANS.find((p) => p.id === selectedCheckoutPlan);
+            const isTrialSelected = !activePlanObj || selectedCheckoutPlan === "trial";
+            const ActiveIcon = isTrialSelected
+              ? Sparkles
+              : PLAN_ICONS[activePlanObj.id] || Zap;
+            const displayPrice = isTrialSelected
+              ? TRIAL_PLAN.trialPrice
+              : computePlanAmountInr(activePlanObj, billingCycle);
+            const displayFeatures = isTrialSelected
+              ? [
+                  "Face & Geo Attendance",
+                  "Auto Payroll & Payslips",
+                  "Leaves & Advances",
+                  "TL Roles & Team",
+                  "Shifts & Corrections",
+                  "Offer Letters & Reports",
+                  "Departments & Holidays",
+                  "Web & Android App",
+                ]
+              : activePlanObj.features || [];
+
+            const planBannerImages = {
+              trial: "/assets/images/pricing-trial-banner.jpg",
+              starter: "/assets/images/pricing-trial-banner.jpg",
+              growth: "/assets/images/pricing-trial-banner.jpg",
+              enterprise: "/assets/images/pricing-trial-banner.jpg",
+            };
+            const bannerImageSrc =
+              planBannerImages[activePlanObj?.id || "trial"] ||
+              "/assets/images/pricing-trial-banner.jpg";
+
+            return (
+              <div className="rounded-sm border border-border/70 bg-white dark:bg-zinc-900 shadow-sm overflow-hidden md:grid md:grid-cols-[minmax(320px,420px)_1fr]">
+                <div className="w-full border-b md:border-b-0 md:border-r border-border/50 bg-[#de684b] flex items-center justify-center">
+                  <Image
+                    src={bannerImageSrc}
+                    alt={`HrBook.in — ${isTrialSelected ? "Start trial at just ₹9" : `${activePlanObj.title} Plan`}`}
+                    width={1024}
+                    height={1024}
+                    className="w-full h-auto max-h-[320px] md:max-h-none md:aspect-square object-contain object-center"
+                    priority
+                    unoptimized
+                  />
+                </div>
+
+                <div className="p-4 sm:p-6 space-y-4 flex flex-col justify-between bg-gradient-to-b from-primary/[0.03] via-white to-white dark:from-primary/[0.06] dark:via-zinc-900 dark:to-zinc-900">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-sm bg-primary px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                        <ActiveIcon className="size-3" />
+                        <span>
+                          {isTrialSelected
+                            ? "3-Day Full Trial"
+                            : activePlanObj.isPopular
+                              ? "Most Popular"
+                              : activePlanObj.title}
+                        </span>
+                      </span>
+                      {isTrialSelected && (
+                        <span className="inline-flex items-center rounded-sm bg-emerald-500/12 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                          Save ₹{TRIAL_PLAN.recurringPrice - TRIAL_PLAN.trialPrice}
+                        </span>
+                      )}
+                    </div>
+                    <span className="inline-flex items-center gap-1 rounded-sm border border-border/60 bg-slate-50 dark:bg-zinc-800 px-2 py-0.5 text-[10.5px] font-semibold text-foreground">
+                      <Users className="size-3 text-primary" />
+                      <span>
+                        {isTrialSelected
+                          ? `Up to ${TRIAL_PLAN.maxEmployees} Staff`
+                          : `Up to ${activePlanObj.maxEmployees} Staff`}
+                      </span>
+                    </span>
+                  </div>
+
+                  <div className="flex items-baseline justify-between gap-3 flex-wrap border-b border-border/40 pb-3.5">
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-4xl font-extrabold tracking-tight text-foreground tabular-nums">
+                        ₹{displayPrice.toLocaleString("en-IN")}
+                      </span>
+                      {isTrialSelected && (
+                        <span className="text-sm font-medium text-muted-foreground line-through">
+                          ₹{TRIAL_PLAN.recurringPrice}
+                        </span>
+                      )}
+                      <span className="text-xs font-semibold text-muted-foreground">
+                        {isTrialSelected
+                          ? "/ 3 days"
+                          : billingCycle === "annual"
+                            ? "/ year"
+                            : "/ month"}
+                      </span>
+                    </div>
+                    <p className="text-[11px] font-medium text-muted-foreground">
+                      {isTrialSelected
+                        ? `Then ₹${TRIAL_PLAN.recurringPrice}/mo · Cancel anytime`
+                        : activePlanObj.description}
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">
+                        Everything Included
+                      </p>
+                      {!isTrialSelected && (
+                        <div className="inline-flex items-center gap-0.5 p-0.5 rounded-sm border border-border/60 bg-slate-50 dark:bg-zinc-800">
+                          <button
+                            type="button"
+                            onClick={() => setBillingCycle("monthly")}
+                            className={cn(
+                              "px-2 py-0.5 rounded-sm text-[10px] font-semibold cursor-pointer transition-colors",
+                              billingCycle === "monthly"
+                                ? "bg-white dark:bg-zinc-900 text-foreground shadow-2xs"
+                                : "text-muted-foreground"
+                            )}
+                          >
+                            Monthly
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setBillingCycle("annual")}
+                            className={cn(
+                              "px-2 py-0.5 rounded-sm text-[10px] font-semibold cursor-pointer transition-colors",
+                              billingCycle === "annual"
+                                ? "bg-white dark:bg-zinc-900 text-foreground shadow-2xs"
+                                : "text-muted-foreground"
+                            )}
+                          >
+                            Annual -20%
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {displayFeatures.map((item) => (
+                        <div
+                          key={item}
+                          className="flex items-center gap-2 rounded-sm border border-border/50 bg-slate-50/70 dark:bg-zinc-800/50 px-2.5 py-2 text-[11px] font-semibold text-foreground/90"
+                        >
+                          <span className="size-4 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                            <Check className="size-2.5 stroke-[2.5]" />
+                          </span>
+                          <span className="leading-tight">{item}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="hidden md:block pt-3 border-t border-border/40 space-y-2">
+                    {renderPlanActionRow()}
+                    <p className="flex items-center justify-end gap-1 text-[10.5px] text-muted-foreground">
+                      <ShieldCheck className="size-3.5 text-emerald-600 shrink-0" />
+                      <span>Secured by Razorpay · UPI, Cards &amp; Netbanking</span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+            );
+          })() : (
+            <div className="p-3.5 sm:p-4 rounded-sm border border-primary/30 bg-primary/[0.04] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <div className="size-8 rounded-sm bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+                  <Sparkles className="size-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-bold text-foreground">
+                    Start your 3-Day Trial for just ₹{TRIAL_PLAN.trialPrice}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    Unlock full HRBook access for 3 days (up to 10 employees). After 3 days, continue on Starter at ₹{TRIAL_PLAN.recurringPrice}/month.
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                disabled={Boolean(processingPlanId)}
+                onClick={() => handleCheckout("trial")}
+                className="h-9 px-4 rounded-sm text-xs font-bold cursor-pointer shrink-0 gap-1.5"
+              >
+                {processingPlanId === "trial" ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="size-3.5" />
+                )}
+                <span>Pay ₹{TRIAL_PLAN.trialPrice} &amp; Start 3-Day Trial</span>
+              </Button>
+            </div>
+          )
+        )}
+
         {(subscription.status === "EXPIRED" || subscription.status === "CANCELLED") && (
-          <div className="p-3.5 sm:p-4 rounded-md border border-rose-500/30 bg-rose-500/5 flex items-start gap-2.5">
+          <div className="p-3.5 sm:p-4 rounded-sm border border-rose-500/30 bg-rose-500/5 flex items-start gap-2.5">
             <AlertCircle className="size-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
             <div className="min-w-0">
               <p className="text-xs sm:text-sm font-bold text-rose-700 dark:text-rose-300">
@@ -345,7 +692,8 @@ export default function SubscriptionManagement() {
         )}
 
         {/* ── Plan Cards Grid ──────────────────────────────────────────────── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
+        {shouldShowPlanGrid && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
           {SUBSCRIPTION_PLANS.map((plan) => {
             const PlanIcon = PLAN_ICONS[plan.id] || Zap;
             const isCurrent =
@@ -359,7 +707,7 @@ export default function SubscriptionManagement() {
               <div
                 key={plan.id}
                 className={cn(
-                  "relative rounded-md border p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all overflow-hidden",
+                  "relative rounded-sm border p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all overflow-hidden",
                   plan.isPopular
                     ? "border-primary/60 bg-gradient-to-b from-primary/[0.04] to-transparent shadow-sm ring-1 ring-primary/15"
                     : "border-border/70 bg-card hover:border-border"
@@ -375,7 +723,7 @@ export default function SubscriptionManagement() {
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div
                         className={cn(
-                          "size-9 rounded-md flex items-center justify-center shrink-0 border",
+                          "size-9 rounded-sm flex items-center justify-center shrink-0 border",
                           plan.isPopular
                             ? "bg-primary text-primary-foreground border-primary shadow-2xs"
                             : "bg-muted/60 text-foreground border-border/60"
@@ -413,7 +761,7 @@ export default function SubscriptionManagement() {
                   </p>
 
                   {/* Price Block */}
-                  <div className="p-3 rounded-md bg-muted/30 border border-border/50">
+                  <div className="p-3 rounded-sm bg-muted/30 border border-border/50">
                     <div className="flex items-baseline gap-1.5 flex-wrap">
                       <span className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight tabular-nums">
                         ₹{perMonthInr.toLocaleString("en-IN")}
@@ -454,7 +802,7 @@ export default function SubscriptionManagement() {
                   disabled={Boolean(processingPlanId) || isCurrent}
                   onClick={() => handleCheckout(plan.id)}
                   className={cn(
-                    "w-full h-10 rounded-md text-xs font-bold cursor-pointer gap-1.5 transition-all",
+                    "w-full h-10 rounded-sm text-xs font-bold cursor-pointer gap-1.5 transition-all",
                     plan.isPopular && !isCurrent
                       ? "bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs"
                       : "hover:bg-muted"
@@ -480,7 +828,8 @@ export default function SubscriptionManagement() {
               </div>
             );
           })}
-        </div>
+          </div>
+        )}
 
         {/* ── Payment History ──────────────────────────────────────────────── */}
         {paymentHistory.length > 0 && (
@@ -495,7 +844,7 @@ export default function SubscriptionManagement() {
               {paymentHistory.map((item, idx) => (
                 <div
                   key={item.paymentId || idx}
-                  className="p-3 rounded-md border border-border/60 bg-muted/20 flex items-center justify-between gap-2"
+                  className="p-3 rounded-sm border border-border/60 bg-muted/20 flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-foreground truncate">
@@ -519,7 +868,7 @@ export default function SubscriptionManagement() {
             </div>
 
             {/* Desktop Table */}
-            <div className="hidden sm:block border border-border/70 rounded-md overflow-hidden">
+            <div className="hidden sm:block border border-border/70 rounded-sm overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
@@ -560,6 +909,93 @@ export default function SubscriptionManagement() {
             </div>
           </div>
         )}
+    </>
+  );
+
+  if (isPaywallMode) {
+    return (
+      <div className="h-[100dvh] w-full bg-white dark:bg-zinc-950 flex flex-col overflow-hidden">
+        <header className="sticky top-0 z-30 pt-safe min-h-14 w-full border-b border-border/50 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md px-4 sm:px-8 flex items-center justify-between shrink-0">
+          <div className="flex items-center gap-2.5 py-2 min-w-0">
+            {showMorePlans && isTrialPending && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowMorePlans(false)}
+                className="h-8.5 w-8.5 p-0 rounded-sm border-border/60 cursor-pointer shrink-0"
+                title="Back to ₹9 Trial"
+              >
+                <ArrowLeft className="size-4" />
+              </Button>
+            )}
+            <div className="size-9 rounded-sm overflow-hidden border border-border/50 shrink-0 bg-primary">
+              <Image
+                src={org.logo || "/assets/icons/hrbook-logo.png?v=2"}
+                alt={org.name || "HrBook.in"}
+                width={36}
+                height={36}
+                className="size-full object-cover"
+                priority
+                unoptimized
+              />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-foreground tracking-tight truncate">
+                {org.name || "HrBook.in"}
+              </p>
+              <p className="text-[11px] text-muted-foreground truncate">
+                {isTrialPending ? "Activate 3-Day Trial" : "Subscription Required"}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => refetch()}
+              disabled={isFetching}
+              className="h-8.5 w-8.5 p-0 rounded-sm border-border/60 cursor-pointer"
+              title="Refresh subscription"
+            >
+              <RefreshCw className={cn("size-3.5", isFetching && "animate-spin")} />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleLogout}
+              className="h-8.5 px-2.5 sm:px-3 rounded-sm text-xs font-semibold text-muted-foreground hover:text-foreground gap-1.5 cursor-pointer"
+            >
+              <LogOut className="size-3.5" />
+              <span>Logout</span>
+            </Button>
+          </div>
+        </header>
+
+        <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain w-full md:flex md:items-center">
+          <div className="w-full max-w-5xl mx-auto px-4 py-4 sm:py-6 md:py-8 space-y-5">
+            {innerContent}
+          </div>
+        </main>
+
+        {isTrialPending && !showMorePlans && (
+          <div className="md:hidden shrink-0 z-20 border-t border-border/50 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+0.85rem)]">
+            <div className="w-full max-w-4xl mx-auto">
+              {renderPlanActionRow()}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col m-0 sm:m-4 min-w-0 pb-4">
+      <div className="bg-white dark:bg-zinc-900 p-3 sm:p-5 rounded-none sm:rounded-sm border-y sm:border border-border/50 shadow-xs space-y-5 min-w-0">
+        {innerContent}
       </div>
     </div>
   );

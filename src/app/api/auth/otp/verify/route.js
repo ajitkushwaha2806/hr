@@ -49,6 +49,14 @@ export const POST = withErrorHandler(async (req) => {
     throw new BadRequestError("Invalid verification code. Please check and try again.");
   }
 
+  if (purpose === "REGISTER" && body?.verifyOnly === true) {
+    return NextResponse.json({
+      success: true,
+      message: "Email verified",
+      data: { verified: true, email },
+    });
+  }
+
   otpRecord.used = true;
   await otpRecord.save();
 

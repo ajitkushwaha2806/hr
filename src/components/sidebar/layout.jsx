@@ -49,7 +49,9 @@ export function SidebarLayout({ children }) {
     isAdmin &&
     (subStatus === "PENDING_TRIAL" ||
       subStatus === "EXPIRED" ||
-      subStatus === "CANCELLED");
+      subStatus === "CANCELLED" ||
+      subscription?.hasActiveAccess === false);
+  const isFullscreenPaywall = isPaywallRequired && pathname === "/admin/subscription";
 
   const isAuthRoute =
     pathname?.startsWith("/sign-in") ||
@@ -142,7 +144,7 @@ export function SidebarLayout({ children }) {
     }
   }
 
-  if (shouldHideSidebar) {
+  if (shouldHideSidebar || isFullscreenPaywall) {
     return (
       <div className="min-h-screen w-full bg-gray-50/30 dark:bg-zinc-950 flex flex-col min-w-0">
         <main className="flex-1 overflow-auto min-w-0">
